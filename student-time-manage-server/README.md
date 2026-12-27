@@ -36,10 +36,11 @@
 | `SMTM_REDIS_HOST` / `SMTM_REDIS_PORT` / `SMTM_REDIS_PASSWORD` | Redis 连接 |
 | `SMTM_TOKEN_TTL` | 登录会话有效期（默认 7d） |
 | `SMTM_WECHAT_APPID` / `SMTM_WECHAT_SECRET` | 微信小程序凭据（jscode2session） |
-| `SMTM_CRYPTO_ITERATIONS` / `SMTM_CRYPTO_PEPPER` | 口令哈希迭代次数与 pepper（生产注入） |
 | `SMTM_TASK_GENERATE_CRON` | 实例周期生成定时任务 |
 | `SMTM_TASK_OVERTIME_CRON` | 超时未打卡扫描定时任务 |
 | `SMTM_REMINDER_SCAN_CRON` | 到点待发送提醒扫描定时任务 |
+
+> 口令哈希当前为 PBKDF2-HMAC-SHA256（迭代次数内置 310000、随机盐）；pepper 与迭代次数外置为后续加固预留，当前版本未参与派生。
 
 ## 本地开发
 
