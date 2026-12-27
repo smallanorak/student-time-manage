@@ -17,14 +17,14 @@
 | `data/Api.kt` | OkHttp 封装、统一响应外壳、鉴权头、各业务接口 |
 | `data/Models.kt` | 与后端契约对齐的数据模型 |
 | `data/Session.kt` | 本地会话：token、用户标识、家庭归属、角色、设备标识 |
-| `ui/` | 页面 Activity；当前为登录与主框架骨架，业务页面迭代中 |
+| `ui/` | 登录与主链路页面：概览、今日任务打卡/请假/跳过、家长审核、积分流水与加减分、商品兑换/上下架、目标兑现/取消、兑换发放、成员管理与模板/商品/目标配置表单 |
 
 ## 构建
 
 - Gradle 8.7、JDK 17；`local.properties` 仅配置 `sdk.dir`（已被根 `.gitignore` 忽略，不入库）。
 - 命令行构建：`gradle assembleDebug --no-daemon`，产物 `app/build/outputs/apk/debug/app-debug.apk`；也可在 Android Studio 中打开本目录同步。
-- 后端地址由 `BuildConfig.API_BASE` 注入，默认 `http://10.0.2.2:8087/api/v1`（模拟器访问宿主机）。
-- 打包时可覆盖：`gradle assembleDebug -PapiBase=https://<你的后端地址>/api/v1`。
+- 后端地址由 `BuildConfig.API_BASE` 注入，默认线上 `https://www.nohub.site/smtm/api/v1`。
+- 本地模拟器调试可覆盖：`gradle assembleDebug -PapiBase=http://10.0.2.2:8087/api/v1`。
 
 ## 签名与敏感信息
 

@@ -2,7 +2,7 @@
 // BASE 为后端服务地址；生产域名在小程序后台「开发设置-服务器域名」配置，
 // 仓库内不写真实服务器 IP。
 
-const BASE = 'https://example.com/api/v1';
+const BASE = 'https://www.nohub.site/smtm/api/v1';
 
 const TOKEN_KEY = 'smtm_token';
 const USER_KEY = 'smtm_user';

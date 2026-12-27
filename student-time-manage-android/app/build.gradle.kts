@@ -16,9 +16,9 @@ android {
         versionCode = 1
         versionName = "0.1.0"
 
-        // 线上服务地址；用 -PapiBase=... 可在打包时覆盖
+        // 线上服务地址；本地调试可用 -PapiBase=http://10.0.2.2:8087/api/v1 覆盖
         val apiBase = (project.findProperty("apiBase") as String?)
-            ?: "http://10.0.2.2:8087/api/v1"
+            ?: "https://www.nohub.site/smtm/api/v1"
         buildConfigField("String", "API_BASE", "\"$apiBase\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
