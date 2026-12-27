@@ -60,7 +60,7 @@ data class TaskInstance(
     val status: Int = 0,
     val pointsRule: Int = 0,
     val pointsValue: Int = 0,
-    val isOvertime: Boolean = false,
+    val isOvertime: Int = 0,
     val actualPoints: Int = 0,
     val checkInTime: String? = null,
     val reviewNote: String = ""
