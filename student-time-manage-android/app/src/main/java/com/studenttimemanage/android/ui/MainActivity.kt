@@ -40,6 +40,10 @@ class MainActivity : AppCompatActivity() {
     private var goodsList: List<Goods> = emptyList()
     private var currentStudentId: Long = 0L
 
+    private companion object {
+        const val CODE_UNAUTHORIZED = 1001
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (!Session.isLoggedIn()) {
@@ -66,7 +70,7 @@ class MainActivity : AppCompatActivity() {
         if (Session.isChild()) {
             currentStudentId = Session.userId()
         } else {
-            val all = Api.familyMembers()?.members.orEmpty()
+            val all = safeCall { Api.familyMembers() }?.members.orEmpty()
             members = all
             children = all.filter { it.role == Roles.CHILD && it.status == MemberStatus.ACTIVE }
             val selected = Session.selectedStudentId()
@@ -120,7 +124,13 @@ class MainActivity : AppCompatActivity() {
     private inline fun <T> safeCall(block: () -> T?): T? = try {
         block()
     } catch (e: ApiException) {
-        Toast.makeText(this, e.message ?: "请求失败", Toast.LENGTH_SHORT).show()
+        if (e.code == CODE_UNAUTHORIZED) {
+            Session.clear()
+            startActivity(Intent(this, LoginActivity::class.java))
+            finish()
+        } else {
+            Toast.makeText(this, e.message ?: "请求失败", Toast.LENGTH_SHORT).show()
+        }
         null
     } catch (e: Exception) {
         Toast.makeText(this, "网络异常：${e.message}", Toast.LENGTH_SHORT).show()
@@ -638,7 +648,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private suspend fun reloadMembership() {
-        val all = Api.familyMembers()?.members.orEmpty()
+        val all = safeCall { Api.familyMembers() }?.members.orEmpty()
         members = all
         val me = all.find { it.userId == Session.userId() }
         if (me != null) Session.saveMembership(me)

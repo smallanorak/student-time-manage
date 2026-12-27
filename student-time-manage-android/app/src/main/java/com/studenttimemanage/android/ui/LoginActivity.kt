@@ -2,7 +2,6 @@ package com.studenttimemanage.android.ui
 
 import android.content.Intent
 import android.os.Bundle
-import android.util.Log
 import android.widget.Button
 import android.widget.EditText
 import android.widget.Toast
@@ -49,19 +48,21 @@ class LoginActivity : AppCompatActivity() {
                     return@launch
                 }
                 Session.saveLogin(token, user, auth?.member)
-                // 登录未回传 member 时，兜底拉成员列表匹配本人归属
+                // 登录未回传 member 时，兜底拉成员列表匹配本人归属；回填失败不阻断进入主页
                 if (auth?.member == null) {
-                    val members = Api.familyMembers()
-                    val mine = members?.members?.firstOrNull { it.userId == Session.userId() }
-                    if (mine != null) Session.saveMembership(mine)
+                    try {
+                        val members = Api.familyMembers()
+                        val mine = members?.members?.firstOrNull { it.userId == Session.userId() }
+                        if (mine != null) Session.saveMembership(mine)
+                    } catch (_: Exception) {
+                        // 未入家庭或会话回填失败，进入主页后按空家庭态展示
+                    }
                 }
                 startActivity(Intent(this@LoginActivity, MainActivity::class.java))
                 finish()
             } catch (e: ApiException) {
-                Log.e("SMTM", "login ApiException code=${e.code}: ${e.message}", e)
                 Toast.makeText(this@LoginActivity, e.message ?: "登录失败", Toast.LENGTH_SHORT).show()
             } catch (e: Exception) {
-                Log.e("SMTM", "login error: ${e.message}", e)
                 Toast.makeText(this@LoginActivity, "网络异常：${e.message}", Toast.LENGTH_SHORT).show()
             }
         }
