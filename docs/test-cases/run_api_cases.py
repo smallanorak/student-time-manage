@@ -344,6 +344,34 @@ _, r = call("GET", "/api/v1/goods", p1_token)
 g = next((x for x in r.get("data", {}).get("goods", []) if x["id"] == goods_id), None)
 record("37", "限量库存随兑换扣减", g is not None and g["stockRemaining"] == 1, f"goods={g}")
 
+# 37b AC-6.5 限量兑完即止：1 件兑完后再次兑换被库存不足拦截
+_, r = call("POST", "/api/v1/points/adjust", p1_token,
+            {"studentId": c1, "changePoints": 20, "remark": "兑换场景补足积分"})
+_, r = call("POST", "/api/v1/goods", p1_token,
+            {"name": "限量徽章", "goodsDesc": "仅一件", "iconUrl": "", "costPoints": 1, "stockType": 1, "stockTotal": 1})
+one_goods = r.get("data", {}).get("goods", {}).get("id")
+_, r = call("POST", f"/api/v1/goods/{one_goods}/exchange", c1_token)
+record("37b-1", "限量首件兑换成功", r.get("code") == 0, f"code={r.get('code')}")
+_, r = call("POST", f"/api/v1/goods/{one_goods}/exchange", c1_token)
+record("37b-2", "库存兑完再兑换被拦截", r.get("code") == 3003, f"code={r.get('code')} msg={r.get('message')}")
+
+# 39 AC-6.2 不限量商品无库存上限，兑换不扣减库存
+_, r = call("POST", "/api/v1/goods", p1_token,
+            {"name": "不限量贴纸", "goodsDesc": "无库存上限", "iconUrl": "", "costPoints": 1, "stockType": 0, "stockTotal": None})
+unlim_goods = r.get("data", {}).get("goods", {}).get("id")
+_, r = call("POST", f"/api/v1/goods/{unlim_goods}/exchange", c1_token)
+record("39a", "不限量商品兑换成功", r.get("code") == 0, f"code={r.get('code')}")
+_, r = call("GET", "/api/v1/goods", p1_token)
+u = next((x for x in r.get("data", {}).get("goods", []) if x["id"] == unlim_goods), None)
+record("39b", "不限量商品无库存上下文字段", u is not None and u["stockType"] == 0 and u.get("stockRemaining") is None,
+       f"goods={u}")
+
+# 27b AC-4.2 流水覆盖任务完成/商品兑换/家长调整多种类型
+_, r = call("GET", f"/api/v1/points/details?studentId={c1}&page=1&size=50", p1_token)
+types = {x["changeType"] for x in r.get("data", {}).get("list", [])}
+record("27b", "流水覆盖任务/兑换/调整多种类型", {0, 3, 4} <= types, f"types={sorted(types)}")
+
+
 # ---------- 目标 ----------
 print("== 目标 ==")
 # 28 AC-5.1 三类目标进度可计算展示
