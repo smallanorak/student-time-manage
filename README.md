@@ -89,13 +89,14 @@ student-time-manage/
 │   └── src/
 │       ├── main/                # 业务代码与迁移脚本
 │       └── test/                # JUnit 5 单测
-└── student-time-manage-android/ # Android 原生端（Kotlin，脚手架）
+├── student-time-manage-android/ # Android 原生端（Kotlin，脚手架）
+└── student-time-manage-miniprogram/ # 微信小程序端（原生，脚手架）
 ```
 
 ## 路线图
 
 - [x] 后端服务：家庭、任务、积分、奖励、统计、提醒
-- [ ] 微信小程序端
+- [~] 微信小程序端（脚手架与四页骨架，业务页面迭代中）
 - [~] Android 原生端（脚手架与登录 / 主框架，业务页面迭代中）
 - [ ] iOS 端（待免费分发与推送途径就绪后评估）
 

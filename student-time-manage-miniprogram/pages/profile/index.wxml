@@ -1,0 +1,7 @@
+<view class="container">
+  <view class="card">
+    <view class="title">我的</view>
+    <view class="subtitle" style="margin-top: 12rpx">{{nickname || '未登录'}}</view>
+  </view>
+  <button class="primary-btn" bindtap="onLogout" wx:if="{{loggedIn}}">退出登录</button>
+</view>

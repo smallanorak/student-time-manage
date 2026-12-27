@@ -1,0 +1,30 @@
+{
+  "pages": [
+    "pages/home/index",
+    "pages/points/index",
+    "pages/reward/index",
+    "pages/profile/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "学生时间管理",
+    "navigationBarBackgroundColor": "#3F6FEB",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#F5F6F8",
+    "backgroundTextStyle": "dark"
+  },
+  "tabBar": {
+    "color": "#8A8A8A",
+    "selectedColor": "#3F6FEB",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "white",
+    "list": [
+      { "pagePath": "pages/home/index", "text": "任务" },
+      { "pagePath": "pages/points/index", "text": "积分" },
+      { "pagePath": "pages/reward/index", "text": "奖励" },
+      { "pagePath": "pages/profile/index", "text": "我的" }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

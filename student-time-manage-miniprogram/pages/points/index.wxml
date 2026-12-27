@@ -1,0 +1,6 @@
+<view class="container">
+  <view class="card">
+    <view class="title">积分账户</view>
+    <view class="subtitle" style="margin-top: 12rpx">当前余额与积分流水将在后续迭代接入</view>
+  </view>
+</view>

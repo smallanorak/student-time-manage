@@ -29,6 +29,8 @@ build/
 # 小程序
 node_modules/
 dist/
+miniprogram_npm/
+project.private.config.json
 
 # 本地运行日志与临时文件
 *.log

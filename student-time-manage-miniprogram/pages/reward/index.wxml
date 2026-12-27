@@ -1,0 +1,6 @@
+<view class="container">
+  <view class="card">
+    <view class="title">奖励商品与目标</view>
+    <view class="subtitle" style="margin-top: 12rpx">商品兑换、目标进度与兑现将在后续迭代接入</view>
+  </view>
+</view>

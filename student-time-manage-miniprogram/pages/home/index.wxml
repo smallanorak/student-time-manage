@@ -1,0 +1,6 @@
+<view class="container">
+  <view class="card">
+    <view class="title">今日任务</view>
+    <view class="subtitle" style="margin-top: 12rpx">任务列表、打卡与审核将在后续迭代接入</view>
+  </view>
+</view>

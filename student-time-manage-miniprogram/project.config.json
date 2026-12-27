@@ -1,0 +1,27 @@
+{
+  "description": "学生时间管理微信小程序端：任务打卡、积分激励、家庭共管。",
+  "packOptions": {
+    "ignore": [
+      { "type": "file", "value": "README.md" },
+      { "type": "file", "value": "package.json" },
+      { "type": "file", "value": ".gitignore" }
+    ]
+  },
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "enhance": true,
+    "postcss": true,
+    "minified": true,
+    "compileHotReLoad": true,
+    "checkInvalidKey": true,
+    "coverView": true,
+    "useCompilerPlugins": false
+  },
+  "compileType": "miniprogram",
+  "libVersion": "3.7.12",
+  "appid": "touristappid",
+  "projectname": "student-time-manage-miniprogram",
+  "miniprogramRoot": "./",
+  "condition": {}
+}
