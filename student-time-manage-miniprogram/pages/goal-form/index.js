@@ -3,6 +3,7 @@ const api = require('../../utils/api');
 Page({
   data: {
     editingId: null,
+    studentId: null,
     form: {
       goalName: '',
       goalType: 0,
@@ -22,10 +23,10 @@ Page({
 
   onLoad(options) {
     const id = options && options.id ? Number(options.id) : null;
-    if (!id) return;
     const sid = api.getSelectedStudent() || (api.getMember() || {}).userId;
+    this.setData({ editingId: id, studentId: sid });
+    if (!id) return;
     if (!sid) return;
-    this.setData({ editingId: id });
     api.goals(sid).then((d) => {
       const item = ((d && d.goals) || []).find((g) => g.id === id);
       if (!item) return;
@@ -68,11 +69,16 @@ Page({
 
   submit() {
     const f = this.data.form;
+    if (!this.data.studentId) {
+      wx.showToast({ title: '缺少孩子对象', icon: 'none' });
+      return;
+    }
     if (!f.goalName || !f.targetValue) {
       wx.showToast({ title: '请填写目标名称和目标值', icon: 'none' });
       return;
     }
     const body = {
+      studentId: this.data.studentId,
       goalName: f.goalName,
       goalType: f.goalType,
       targetValue: Number(f.targetValue),
