@@ -159,6 +159,9 @@ _, r = call("GET", f"/api/v1/tasks/today?studentId={c1}", c1_token)
 tasks = r.get("data", {}).get("tasks", [])
 inst = next((t for t in tasks if t["taskName"] == "每日阅读"), None)
 record("13b", "今日实例已生成", inst is not None, f"tasks={len(tasks)}")
+starts = [t["startAt"] for t in tasks]
+time_ordered = all(starts[i] <= starts[i + 1] for i in range(len(starts) - 1))
+record("17d", "今日任务按开始时段排序", time_ordered, f"starts={starts}")
 inst_id = inst["id"] if inst else None
 # AC-3.1 日历区间接口 /tasks/calendar 返回当日实例
 today_str = time.strftime("%Y-%m-%d")
@@ -408,6 +411,9 @@ achieved = next((x for x in goals if x["status"] == 1), None)
 if achieved:
     _, r = call("POST", f"/api/v1/goals/{achieved['id']}/fulfill", p1_token)
     record("29", "已达成目标兑现入账", r.get("code") == 0, f"code={r.get('code')}")
+    _, r = call("GET", f"/api/v1/points/details?studentId={c1}&page=1&size=50", p1_token)
+    gtypes = {x["changeType"] for x in r.get("data", {}).get("list", [])}
+    record("28b", "目标奖励入账记流水类型", 2 in gtypes, f"types={sorted(gtypes)}")
     _, r = call("POST", f"/api/v1/goals/{achieved['id']}/fulfill", p1_token)
     record("30a", "重复兑现被拦截", r.get("code") == 2001, f"code={r.get('code')}")
 else:
@@ -421,6 +427,18 @@ ov = r.get("data", {})
 record("38", "概览返回应完成/已完成/待审核/超时/积分",
        r.get("code") == 0 and all(k in ov for k in ("dueCount", "doneCount", "reviewingCount", "overtimeCount", "totalPoints")),
        f"overview={ov}")
+_, r = call("GET", f"/api/v1/tasks/today?studentId={c1}", p1_token)
+ov_tasks = r.get("data", {}).get("tasks", [])
+active = [t for t in ov_tasks if t["status"] not in (5, 6, 7)]
+done_n = sum(1 for t in active if t["status"] == 2)
+review_n = sum(1 for t in active if t["status"] == 1)
+_, r = call("GET", f"/api/v1/points/account?studentId={c1}", p1_token)
+ov_total = r.get("data", {}).get("total")
+match = (ov.get("dueCount") == len(active) and ov.get("doneCount") == done_n
+         and ov.get("reviewingCount") == review_n and ov.get("totalPoints") == ov_total)
+record("40b", "概览计数与余额同实例/流水勾稽", match,
+       f"due={ov.get('dueCount')}/{len(active)} done={ov.get('doneCount')}/{done_n} "
+       f"review={ov.get('reviewingCount')}/{review_n} points={ov.get('totalPoints')}/{ov_total}")
 _, r = call("GET", f"/api/v1/stat/overview?studentId={c2}", p1_token)
 record("39", "家长可切换查看另一孩子概览", r.get("code") == 0, f"overview={r.get('data')}")
 
