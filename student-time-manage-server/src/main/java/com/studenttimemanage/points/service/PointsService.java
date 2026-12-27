@@ -2,10 +2,12 @@ package com.studenttimemanage.points.service;
 
 import com.studenttimemanage.common.enums.MemberRole;
 import com.studenttimemanage.common.enums.MemberStatus;
+import com.studenttimemanage.common.enums.PointsChangeType;
 import com.studenttimemanage.common.exception.BizException;
 import com.studenttimemanage.common.exception.ErrorCode;
 import com.studenttimemanage.family.repository.FamilyRepository;
 import com.studenttimemanage.family.repository.FamilyRepository.MemberRow;
+import com.studenttimemanage.family.service.AuditService;
 import com.studenttimemanage.points.repository.PointsRepository;
 import com.studenttimemanage.points.repository.PointsRepository.DetailRow;
 import org.springframework.stereotype.Service;
@@ -25,10 +27,13 @@ public class PointsService {
 
     private final PointsRepository pointsRepository;
     private final FamilyRepository familyRepository;
+    private final AuditService auditService;
 
-    public PointsService(PointsRepository pointsRepository, FamilyRepository familyRepository) {
+    public PointsService(PointsRepository pointsRepository, FamilyRepository familyRepository,
+                         AuditService auditService) {
         this.pointsRepository = pointsRepository;
         this.familyRepository = familyRepository;
+        this.auditService = auditService;
     }
 
     /**
@@ -55,6 +60,27 @@ public class PointsService {
         pointsRepository.insertDetail(familyId, studentId, changeType, changePoints, after,
                 refType, refId, remark, operatorId);
         pointsRepository.updateAccountTotal(account.id(), after);
+        return after;
+    }
+
+    /** 家长手动加减分：仅本家庭家长可操作；记家长调整流水并写审计；扣分不为负。 */
+    @Transactional
+    public int adminAdjust(long familyId, long studentId, int changePoints, String remark, long operatorId) {
+        MemberRow me = familyRepository.findMember(familyId, operatorId)
+                .orElseThrow(() -> new BizException(ErrorCode.FORBIDDEN));
+        if (me.status() != MemberStatus.ACTIVE
+                || (me.role() != MemberRole.PRIMARY_PARENT && me.role() != MemberRole.GUARDIAN_PARENT)) {
+            throw new BizException(ErrorCode.FORBIDDEN, "仅家长可调整积分");
+        }
+        if (changePoints == 0) {
+            throw new BizException(ErrorCode.PARAM_INVALID, "调整积分不能为 0");
+        }
+        if (remark == null || remark.isBlank() || remark.length() > 255) {
+            throw new BizException(ErrorCode.PARAM_INVALID, "调整原因需为 1-255 字");
+        }
+        int after = adjust(familyId, studentId, PointsChangeType.PARENT_ADJUST, changePoints,
+                "PARENT_ADJUST", null, remark, operatorId);
+        auditService.record(familyId, operatorId, "POINTS_ADJUST", "STUDENT", studentId, remark);
         return after;
     }
 

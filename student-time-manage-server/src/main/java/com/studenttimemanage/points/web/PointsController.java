@@ -8,6 +8,8 @@ import com.studenttimemanage.family.service.FamilyService;
 import com.studenttimemanage.points.repository.PointsRepository.DetailRow;
 import com.studenttimemanage.points.service.PointsService;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -50,6 +52,17 @@ public class PointsController {
         return ApiResponse.ok(Map.of("list", list, "total", view.total(), "page", view.page(), "size", view.size()));
     }
 
+    @PostMapping("/adjust")
+    public ApiResponse<Map<String, Object>> adjust(@RequestBody AdjustReq req) {
+        long userId = currentUserId();
+        long familyId = familyService.currentActiveFamilyId(userId);
+        if (req.studentId() == null || req.changePoints() == null) {
+            throw new BizException(ErrorCode.PARAM_INVALID, "参数不完整");
+        }
+        int after = pointsService.adminAdjust(familyId, req.studentId(), req.changePoints(), req.remark(), userId);
+        return ApiResponse.ok(Map.of("total", after));
+    }
+
     private static Map<String, Object> toMap(DetailRow d) {
         return Map.of(
                 "id", d.id(),
@@ -68,5 +81,8 @@ public class PointsController {
             throw new BizException(ErrorCode.UNAUTHORIZED);
         }
         return userId;
+    }
+
+    public record AdjustReq(Long studentId, Integer changePoints, String remark) {
     }
 }
