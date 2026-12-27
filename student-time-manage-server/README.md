@@ -65,7 +65,7 @@
 - `GET /tasks/today`、`GET /tasks`（区间）、`POST /tasks/{id}/check-in`、`POST /tasks/{id}/review`、`POST /tasks/{id}/leave`、`POST /tasks/{id}/skip`
 
 **积分**
-- `GET /points/account`、`GET /points/details`
+- `GET /points/account`、`GET /points/details`、`POST /points/adjust`（家长手动加减分，记流水与审计）
 
 **目标 / 商品 / 兑换**
 - `GET /goals`、`POST /goals`、`PUT /goals/{id}`、`POST /goals/{id}/fulfill`、`POST /goals/{id}/cancel`
