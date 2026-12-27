@@ -1,0 +1,39 @@
+<view class="container">
+  <view class="card">
+    <view class="form-row">
+      <text class="form-label">目标名称</text>
+      <input placeholder="如：连续打卡 7 天" value="{{form.goalName}}" data-field="goalName" bindinput="onInput" />
+    </view>
+    <view class="form-row">
+      <text class="form-label">目标类型</text>
+      <picker range="{{goalTypeOptions}}" value="{{goalTypeIndex}}" bindchange="onGoalType">
+        <view>{{goalTypeOptions[goalTypeIndex]}}</view>
+      </picker>
+    </view>
+    <view class="form-row">
+      <text class="form-label">目标值</text>
+      <input type="number" placeholder="达成所需数值" value="{{form.targetValue}}" data-field="targetValue" bindinput="onInput" />
+    </view>
+    <view class="form-row">
+      <text class="form-label">统计窗口</text>
+      <picker range="{{windowOptions}}" value="{{windowIndex}}" bindchange="onWindow">
+        <view>{{windowOptions[windowIndex]}}</view>
+      </picker>
+    </view>
+    <view class="form-row">
+      <text class="form-label">奖励类型</text>
+      <picker range="{{rewardOptions}}" value="{{rewardIndex}}" bindchange="onReward">
+        <view>{{rewardOptions[rewardIndex]}}</view>
+      </picker>
+    </view>
+    <view class="form-row" wx:if="{{form.rewardType === 0}}">
+      <text class="form-label">奖励积分</text>
+      <input type="number" placeholder="达成奖励积分" value="{{form.rewardPoints}}" data-field="rewardPoints" bindinput="onInput" />
+    </view>
+    <view class="form-row" wx:if="{{form.rewardType === 1}}">
+      <text class="form-label">奖励商品ID</text>
+      <input type="number" placeholder="奖励商品编号" value="{{form.rewardGoodsId}}" data-field="rewardGoodsId" bindinput="onInput" />
+    </view>
+  </view>
+  <button class="primary-btn" bindtap="submit">保存目标</button>
+</view>

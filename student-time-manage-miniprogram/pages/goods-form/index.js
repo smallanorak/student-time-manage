@@ -1,0 +1,46 @@
+const api = require('../../utils/api');
+
+Page({
+  data: {
+    form: {
+      name: '',
+      goodsDesc: '',
+      costPoints: '',
+      stockType: 0,
+      stockTotal: '',
+      iconUrl: ''
+    },
+    stockOptions: ['不限量', '限量'],
+    stockIndex: 0
+  },
+
+  onInput(e) {
+    const field = e.currentTarget.dataset.field;
+    this.setData({ [`form.${field}`]: e.detail.value });
+  },
+
+  onStockPick(e) {
+    const idx = Number(e.detail.value);
+    this.setData({ stockIndex: idx, 'form.stockType': idx });
+  },
+
+  submit() {
+    const f = this.data.form;
+    if (!f.name || !f.costPoints) {
+      wx.showToast({ title: '请填写商品名称和兑换积分', icon: 'none' });
+      return;
+    }
+    const body = {
+      name: f.name,
+      goodsDesc: f.goodsDesc,
+      iconUrl: f.iconUrl,
+      costPoints: Number(f.costPoints),
+      stockType: f.stockType,
+      stockTotal: f.stockType === 1 ? Number(f.stockTotal || 0) : null
+    };
+    api.createGoods(body).then(() => {
+      wx.showToast({ title: '已保存', icon: 'success' });
+      wx.navigateBack();
+    }).catch((e) => wx.showToast({ title: (e && e.message) || '保存失败', icon: 'none' }));
+  }
+});

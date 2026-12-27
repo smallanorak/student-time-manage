@@ -82,8 +82,17 @@ object Api {
     suspend fun createFamily(name: String) =
         call<Any>("POST", "/families", mapOf("name" to name), Any::class.java)
 
+    suspend fun joinCode(): JoinCodeData? =
+        call("POST", "/families/join-code", null, JoinCodeData::class.java)
+
     suspend fun joinFamily(joinCode: String, role: Int) =
         call<Any>("POST", "/families/join", mapOf("joinCode" to joinCode, "role" to role), Any::class.java)
+
+    suspend fun confirmMember(userId: Long) =
+        postVoid("/families/members/$userId/confirm")
+
+    suspend fun removeMember(userId: Long) =
+        call<Any>("DELETE", "/families/members/$userId", null, Any::class.java)
 
     // ---------- 任务模板 ----------
 
@@ -92,22 +101,49 @@ object Api {
         return call("GET", "/templates$q", null, TaskTemplatesData::class.java)
     }
 
+    suspend fun createTemplate(body: Map<String, Any?>): TaskTemplate? {
+        val data = call<TemplateWrap>("POST", "/templates", body, TemplateWrap::class.java)
+        return data?.template
+    }
+
+    suspend fun updateTemplate(id: Long, body: Map<String, Any?>): TaskTemplate? {
+        val data = call<TemplateWrap>("PUT", "/templates/$id", body, TemplateWrap::class.java)
+        return data?.template
+    }
+
+    suspend fun disableTemplate(id: Long) = postVoid("/templates/$id/disable")
+    suspend fun enableTemplate(id: Long) = postVoid("/templates/$id/enable")
+
+    suspend fun generateInstances(id: Long, days: Int = 7): Map<String, Any?>? =
+        call<Map<String, Any?>>("POST", "/templates/$id/generate?days=$days", null, Map::class.java)
+
     // ---------- 任务实例 ----------
 
     suspend fun todayTasks(studentId: Long): TaskTodayData? =
         call("GET", "/tasks/today?studentId=$studentId", null, TaskTodayData::class.java)
 
-    suspend fun checkIn(id: Long, remark: String? = null) =
-        call<Any>("POST", "/tasks/$id/check-in", mapOf("remark" to remark), Any::class.java)
+    suspend fun calendarTasks(studentId: Long, from: String, to: String): TaskTodayData? =
+        call("GET", "/tasks/calendar?studentId=$studentId&from=$from&to=$to", null, TaskTodayData::class.java)
+
+    suspend fun checkIn(id: Long, remark: String? = null, attachments: String? = null) =
+        call<Any>("POST", "/tasks/$id/check-in",
+            buildMap {
+                if (!remark.isNullOrBlank()) put("remark", remark)
+                if (!attachments.isNullOrBlank()) put("attachments", attachments)
+            }, Any::class.java)
 
     suspend fun reviewTask(id: Long, pass: Boolean, note: String? = null) =
-        call<Any>("POST", "/tasks/$id/review", mapOf("pass" to pass, "note" to note), Any::class.java)
+        call<Any>("POST", "/tasks/$id/review",
+            buildMap {
+                put("pass", pass)
+                if (!note.isNullOrBlank()) put("note", note)
+            }, Any::class.java)
 
     suspend fun leaveTask(id: Long, reason: String? = null) =
-        call<Any>("POST", "/tasks/$id/leave", mapOf("reason" to reason), Any::class.java)
+        call<Any>("POST", "/tasks/$id/leave",
+            reason?.let { mapOf("reason" to it) }, Any::class.java)
 
-    suspend fun skipTask(id: Long) =
-        call<Any>("POST", "/tasks/$id/skip", null, Any::class.java)
+    suspend fun skipTask(id: Long) = postVoid("/tasks/$id/skip")
 
     // ---------- 积分 ----------
 
@@ -118,17 +154,32 @@ object Api {
         call("GET", "/points/details?studentId=$studentId&page=$page&size=$size", null,
             PointsDetailsData::class.java)
 
-    suspend fun adjustPoints(studentId: Long, changePoints: Int, remark: String) =
-        call<Any>("POST", "/points/adjust",
+    suspend fun adjustPoints(studentId: Long, changePoints: Int, remark: String): Map<String, Any?>? =
+        call<Map<String, Any?>>("POST", "/points/adjust",
             mapOf("studentId" to studentId, "changePoints" to changePoints, "remark" to remark),
-            Any::class.java)
+            Map::class.java)
 
     // ---------- 商品 ----------
 
     suspend fun goods(): GoodsData? = call("GET", "/goods", null, GoodsData::class.java)
 
-    suspend fun exchangeGoods(id: Long) =
-        call<Any>("POST", "/goods/$id/exchange", null, Any::class.java)
+    suspend fun createGoods(body: Map<String, Any?>): Goods? {
+        val data = call<GoodsWrap>("POST", "/goods", body, GoodsWrap::class.java)
+        return data?.goods
+    }
+
+    suspend fun updateGoods(id: Long, body: Map<String, Any?>): Goods? {
+        val data = call<GoodsWrap>("PUT", "/goods/$id", body, GoodsWrap::class.java)
+        return data?.goods
+    }
+
+    suspend fun offShelfGoods(id: Long) = postVoid("/goods/$id/off-shelf")
+    suspend fun onShelfGoods(id: Long) = postVoid("/goods/$id/on-shelf")
+
+    suspend fun exchangeGoods(id: Long): ExchangeRecord? {
+        val data = call<ExchangeWrap>("POST", "/goods/$id/exchange", null, ExchangeWrap::class.java)
+        return data?.record
+    }
 
     // ---------- 兑换记录 ----------
 
@@ -136,24 +187,41 @@ object Api {
         call("GET", "/exchanges?studentId=$studentId", null, ExchangesData::class.java)
 
     suspend fun deliverExchange(id: Long, note: String? = null) =
-        call<Any>("POST", "/exchanges/$id/deliver", mapOf("note" to note), Any::class.java)
+        call<Any>("POST", "/exchanges/$id/deliver",
+            note?.let { mapOf("note" to it) }, Any::class.java)
 
     suspend fun cancelExchange(id: Long, reason: String? = null) =
-        call<Any>("POST", "/exchanges/$id/cancel", mapOf("reason" to reason), Any::class.java)
+        call<Any>("POST", "/exchanges/$id/cancel",
+            reason?.let { mapOf("reason" to it) }, Any::class.java)
 
     // ---------- 目标 ----------
 
     suspend fun goals(studentId: Long): GoalsData? =
         call("GET", "/goals?studentId=$studentId", null, GoalsData::class.java)
 
-    suspend fun fulfillGoal(id: Long) =
-        postVoid("/goals/$id/fulfill")
+    suspend fun createGoal(body: Map<String, Any?>): Goal? {
+        val data = call<GoalWrap>("POST", "/goals", body, GoalWrap::class.java)
+        return data?.goal
+    }
 
-    suspend fun cancelGoal(id: Long) =
-        call<Any>("POST", "/goals/$id/cancel", null, Any::class.java)
+    suspend fun updateGoal(id: Long, body: Map<String, Any?>): Goal? {
+        val data = call<GoalWrap>("PUT", "/goals/$id", body, GoalWrap::class.java)
+        return data?.goal
+    }
+
+    suspend fun fulfillGoal(id: Long) = postVoid("/goals/$id/fulfill")
+    suspend fun cancelGoal(id: Long) = call<Any>("POST", "/goals/$id/cancel", null, Any::class.java)
 
     // ---------- 概览 ----------
 
     suspend fun overview(studentId: Long): Overview? =
         call("GET", "/stat/overview?studentId=$studentId", null, Overview::class.java)
+
+    // ---------- 包装 data 键 ----------
+
+    data class JoinCodeData(val joinCode: String = "", val expireAt: String? = null)
+    data class TemplateWrap(val template: TaskTemplate? = null)
+    data class GoodsWrap(val goods: Goods? = null)
+    data class ExchangeWrap(val record: ExchangeRecord? = null)
+    data class GoalWrap(val goal: Goal? = null)
 }

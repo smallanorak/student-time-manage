@@ -3,7 +3,10 @@
     "pages/home/index",
     "pages/points/index",
     "pages/reward/index",
-    "pages/profile/index"
+    "pages/profile/index",
+    "pages/template/index",
+    "pages/goods-form/index",
+    "pages/goal-form/index"
   ],
   "window": {
     "navigationBarTitleText": "学生时间管理",

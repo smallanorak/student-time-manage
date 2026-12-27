@@ -8,10 +8,11 @@ data class Envelope<T>(
     val traceId: String? = null
 )
 
-/** 登录返回：token + 基础用户信息 */
+/** 登录返回：token + 基础用户信息 + 当前生效家庭归属（未入家庭 member 为空） */
 data class AuthData(
     val token: String = "",
-    val user: AuthUser? = null
+    val user: AuthUser? = null,
+    val member: Member? = null
 )
 
 data class AuthUser(
@@ -65,7 +66,7 @@ data class TaskInstance(
     val reviewNote: String = ""
 )
 
-/** 积分账户：total 累计 / today 今日 / week 本周 / month 本月 */
+/** 积分账户：total 余额 / today 今日 / week 本周 / month 本月 */
 data class PointsAccount(
     val total: Int = 0,
     val today: Int = 0,
@@ -151,3 +152,49 @@ data class PointsDetailsData(
     val page: Long = 1,
     val size: Long = 20
 )
+
+// ---------- 枚举常量（与后端常量类保持一致） ----------
+
+object Roles {
+    const val PRIMARY_PARENT = 0
+    const val GUARDIAN_PARENT = 1
+    const val CHILD = 2
+}
+
+object MemberStatus {
+    const val PENDING = 0
+    const val ACTIVE = 1
+    const val REMOVED = 2
+}
+
+object TaskStatus {
+    const val NOT_STARTED = 0
+    const val REVIEWING = 1
+    const val DONE = 2
+    const val REJECTED = 3
+    const val OVERDUE = 4
+    const val LEAVE = 5
+    const val SKIPPED = 6
+    const val CANCELLED = 7
+}
+
+object GoalStatus {
+    const val NOT_ACHIEVED = 0
+    const val ACHIEVED = 1
+    const val FULFILLED = 2
+    const val CANCELLED = 3
+}
+
+object ExchangeStatus {
+    const val PENDING = 0
+    const val DELIVERED = 1
+    const val CANCELLED = 2
+}
+
+object PointsChangeType {
+    const val TASK_COMPLETE = 0
+    const val TASK_OVERTIME = 1
+    const val GOAL_REWARD = 2
+    const val GOODS_EXCHANGE = 3
+    const val PARENT_ADJUST = 4
+}

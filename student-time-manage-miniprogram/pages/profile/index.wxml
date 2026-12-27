@@ -1,7 +1,52 @@
 <view class="container">
-  <view class="card">
-    <view class="title">我的</view>
-    <view class="subtitle" style="margin-top: 12rpx">{{nickname || '未登录'}}</view>
+  <view wx:if="{{!loggedIn}}" class="card">
+    <view class="title">登录</view>
+    <view class="subtitle" style="margin-top: 12rpx">登录后管理家庭与查看个人信息</view>
+    <button class="primary-btn" style="margin-top: 24rpx" bindtap="onLogin">微信登录</button>
   </view>
-  <button class="primary-btn" bindtap="onLogout" wx:if="{{loggedIn}}">退出登录</button>
+
+  <block wx:if="{{loggedIn}}">
+    <view class="card">
+      <view class="title">{{nickname || '未设置昵称'}}</view>
+      <view class="subtitle" style="margin-top: 8rpx">身份：{{roleText}}</view>
+    </view>
+
+    <view wx:if="{{isParent}}" class="card">
+      <view class="title">家庭成员</view>
+      <view wx:for="{{members}}" wx:key="id" class="flow-row">
+        <view>
+          <view>{{item.alias || '用户#' + item.userId}}</view>
+          <view class="subtitle">角色 {{item.role}} · 状态 {{item.status}}</view>
+        </view>
+        <view class="row-between" style="gap: 16rpx">
+          <button wx:if="{{item.role === 2}}" class="btn-ghost" data-id="{{item.userId}}" bindtap="onPickChild">切换</button>
+          <button wx:if="{{isPrimary && item.status === 0}}" class="btn-primary" data-userid="{{item.userId}}" bindtap="onConfirm">确认</button>
+          <button wx:if="{{isPrimary && item.role !== 0}}" class="btn-ghost" data-userid="{{item.userId}}" bindtap="onRemove">移除</button>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{isPrimary}}" class="card">
+      <view class="title">家庭加入码</view>
+      <view class="subtitle" style="margin-top: 8rpx" wx:if="{{!joinCode}}">生成后分享给共管家长加入</view>
+      <view class="join-code" wx:if="{{joinCode}}">{{joinCode}}</view>
+      <view class="actions">
+        <button class="btn-ghost" bindtap="onShowJoinCode">生成加入码</button>
+        <button class="btn-primary" bindtap="openJoin">凭码加入</button>
+      </view>
+    </view>
+
+    <button class="primary-btn" bindtap="onLogout" style="margin-top: 24rpx">退出登录</button>
+  </block>
+</view>
+
+<view wx:if="{{showJoin}}" class="mask" bindtap="closeJoin">
+  <view class="sheet" catchtap="">
+    <view class="title">加入家庭</view>
+    <input class="sheet-input" placeholder="请输入家庭加入码" value="{{joinCodeInput}}" bindinput="onJoinCodeInput" />
+    <view class="actions">
+      <button class="btn-ghost" bindtap="closeJoin">取消</button>
+      <button class="btn-primary" bindtap="submitJoin">加入</button>
+    </view>
+  </view>
 </view>

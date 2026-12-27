@@ -1,6 +1,53 @@
 <view class="container">
-  <view class="card">
-    <view class="title">今日任务</view>
-    <view class="subtitle" style="margin-top: 12rpx">任务列表、打卡与审核将在后续迭代接入</view>
+  <view wx:if="{{!loggedIn}}" class="card">
+    <view class="title">登录后查看任务</view>
+    <view class="subtitle" style="margin-top: 12rpx">使用微信快捷登录，进入孩子时间管理看板</view>
+    <button class="primary-btn" style="margin-top: 24rpx" bindtap="onLogin">微信登录</button>
   </view>
+
+  <block wx:if="{{loggedIn}}">
+    <view class="card" wx:if="{{isParent}}">
+      <view class="row-between">
+        <view class="title">任务配置</view>
+        <view class="link" bindtap="goTemplate">管理模板</view>
+      </view>
+    </view>
+
+    <view wx:if="{{overview}}" class="card">
+      <view class="title">今日概览</view>
+      <view class="overview-grid">
+        <view class="overview-item"><view class="overview-num">{{overview.dueCount}}</view><view class="overview-label">待完成</view></view>
+        <view class="overview-item"><view class="overview-num">{{overview.doneCount}}</view><view class="overview-label">已完成</view></view>
+        <view class="overview-item"><view class="overview-num">{{overview.reviewingCount}}</view><view class="overview-label">待审核</view></view>
+        <view class="overview-item"><view class="overview-num">{{overview.overtimeCount}}</view><view class="overview-label">超时</view></view>
+      </view>
+      <view class="subtitle" style="margin-top: 16rpx">累计积分 {{overview.totalPoints}} · 连续坚持 {{overview.streak}} 天</view>
+    </view>
+
+    <view wx:if="{{error}}" class="card"><view class="subtitle">{{error}}</view></view>
+
+    <view wx:if="{{loading}}" class="card"><view class="subtitle">加载中…</view></view>
+
+    <view wx:for="{{tasks}}" wx:key="id" class="card">
+      <view class="row-between">
+        <view class="title">{{item.taskName}}</view>
+        <view class="tag">{{item.statusText}}</view>
+      </view>
+      <view class="subtitle" style="margin-top: 8rpx">{{item.taskDesc}}</view>
+      <view class="subtitle" style="margin-top: 8rpx">{{item.startAt}} ~ {{item.endAt}} · 积分 {{item.pointsValue}}</view>
+
+      <view class="actions" wx:if="{{isChild && (item.status === 0 || item.status === 3)}}">
+        <button class="btn-primary" data-id="{{item.id}}" bindtap="onCheckIn">打卡</button>
+        <button class="btn-ghost" data-id="{{item.id}}" bindtap="onLeave">请假</button>
+        <button class="btn-ghost" data-id="{{item.id}}" bindtap="onSkip">跳过</button>
+      </view>
+
+      <view class="actions" wx:if="{{isParent && item.status === 1}}">
+        <button class="btn-primary" data-id="{{item.id}}" data-pass="{{true}}" bindtap="onReview">通过</button>
+        <button class="btn-ghost" data-id="{{item.id}}" data-pass="{{false}}" bindtap="onReview">驳回</button>
+      </view>
+    </view>
+
+    <view wx:if="{{!loading && tasks.length === 0 && !error}}" class="card"><view class="subtitle">暂无今日任务</view></view>
+  </block>
 </view>

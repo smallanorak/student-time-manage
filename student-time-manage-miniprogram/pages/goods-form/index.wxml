@@ -1,0 +1,31 @@
+<view class="container">
+  <view class="card">
+    <view class="form-row">
+      <text class="form-label">商品名称</text>
+      <input placeholder="请输入名称" value="{{form.name}}" data-field="name" bindinput="onInput" />
+    </view>
+    <view class="form-row">
+      <text class="form-label">商品描述</text>
+      <input placeholder="请输入描述" value="{{form.goodsDesc}}" data-field="goodsDesc" bindinput="onInput" />
+    </view>
+    <view class="form-row">
+      <text class="form-label">兑换积分</text>
+      <input type="number" placeholder="所需积分" value="{{form.costPoints}}" data-field="costPoints" bindinput="onInput" />
+    </view>
+    <view class="form-row">
+      <text class="form-label">库存类型</text>
+      <picker range="{{stockOptions}}" value="{{stockIndex}}" bindchange="onStockPick">
+        <view>{{stockOptions[stockIndex]}}</view>
+      </picker>
+    </view>
+    <view class="form-row" wx:if="{{form.stockType === 1}}">
+      <text class="form-label">库存总量</text>
+      <input type="number" placeholder="库存数量" value="{{form.stockTotal}}" data-field="stockTotal" bindinput="onInput" />
+    </view>
+    <view class="form-row">
+      <text class="form-label">图标地址</text>
+      <input placeholder="可选" value="{{form.iconUrl}}" data-field="iconUrl" bindinput="onInput" />
+    </view>
+  </view>
+  <button class="primary-btn" bindtap="submit">保存商品</button>
+</view>

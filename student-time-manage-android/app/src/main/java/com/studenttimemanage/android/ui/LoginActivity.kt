@@ -47,11 +47,13 @@ class LoginActivity : AppCompatActivity() {
                     Toast.makeText(this@LoginActivity, "登录失败：未获取到凭证", Toast.LENGTH_SHORT).show()
                     return@launch
                 }
-                Session.saveLogin(token, user?.id ?: 0L, user?.nickname ?: "")
-                // 回填家庭与角色归属；尚未加入家庭时 familyId/role 保持默认
-                val members = Api.familyMembers()
-                val mine = members?.members?.firstOrNull { it.userId == Session.userId() }
-                if (mine != null) Session.saveMembership(mine.familyId, mine.role)
+                Session.saveLogin(token, user, auth?.member)
+                // 登录未回传 member 时，兜底拉成员列表匹配本人归属
+                if (auth?.member == null) {
+                    val members = Api.familyMembers()
+                    val mine = members?.members?.firstOrNull { it.userId == Session.userId() }
+                    if (mine != null) Session.saveMembership(mine)
+                }
                 startActivity(Intent(this@LoginActivity, MainActivity::class.java))
                 finish()
             } catch (e: ApiException) {

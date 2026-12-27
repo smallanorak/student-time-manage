@@ -50,11 +50,57 @@ const GOAL_STATUS = {
   CANCELLED: 3
 };
 
+// 模板周期类型
+const CYCLE_TYPE = {
+  ONCE: 0,
+  WEEK_DAYS: 1,
+  FIXED_DATE: 2
+};
+
+// 积分规则
+const POINTS_RULE = {
+  FULL_ON_TIME: 0,
+  DISCOUNT_OVERTIME: 1,
+  NO_POINTS_OVERTIME: 2
+};
+
+// 商品库存类型
+const STOCK_TYPE = {
+  UNLIMITED: 0,
+  LIMITED: 1
+};
+
+// 目标类型
+const GOAL_TYPE = {
+  STREAK_DAYS: 0,
+  COMPLETION_RATE: 1,
+  NO_OVERTIME: 2
+};
+
+// 统计窗口
+const WINDOW_TYPE = {
+  ROLLING: 0,
+  NATURAL_WEEK: 1,
+  CUSTOM: 2
+};
+
+// 奖励类型
+const REWARD_TYPE = {
+  POINTS: 0,
+  GOODS: 1
+};
+
 module.exports = {
   ROLE,
   MEMBER_STATUS,
   TASK_STATUS,
   POINTS_CHANGE_TYPE,
   EXCHANGE_STATUS,
-  GOAL_STATUS
+  GOAL_STATUS,
+  CYCLE_TYPE,
+  POINTS_RULE,
+  STOCK_TYPE,
+  GOAL_TYPE,
+  WINDOW_TYPE,
+  REWARD_TYPE
 };

@@ -1,6 +1,61 @@
 <view class="container">
-  <view class="card">
-    <view class="title">奖励商品与目标</view>
-    <view class="subtitle" style="margin-top: 12rpx">商品兑换、目标进度与兑现将在后续迭代接入</view>
+  <view wx:if="{{!loggedIn}}" class="card">
+    <view class="title">登录后查看奖励</view>
+    <button class="primary-btn" style="margin-top: 24rpx" bindtap="onLogin">微信登录</button>
   </view>
+
+  <block wx:if="{{loggedIn}}">
+    <view wx:if="{{error}}" class="card"><view class="subtitle">{{error}}</view></view>
+
+    <view class="card">
+      <view class="row-between">
+        <view class="title">奖励商品</view>
+        <view wx:if="{{isParent}}" class="link" bindtap="addGoods">新增商品</view>
+      </view>
+      <view wx:for="{{goods}}" wx:key="id" class="flow-row">
+        <view>
+          <view>{{item.name}}</view>
+          <view class="subtitle">{{item.goodsDesc}}</view>
+        </view>
+        <view class="row-between" style="gap: 16rpx">
+          <view class="plus">{{item.costPoints}} 积分</view>
+          <button wx:if="{{isChild && item.status === 0}}" class="btn-primary" data-id="{{item.id}}" bindtap="onExchange">兑换</button>
+          <button wx:if="{{isParent}}" class="btn-ghost" data-id="{{item.id}}" data-status="{{item.status}}" bindtap="onToggleShelf">{{item.status === 1 ? '上架' : '下架'}}</button>
+        </view>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="row-between">
+        <view class="title">成长目标</view>
+        <view wx:if="{{isParent}}" class="link" bindtap="addGoal">新增目标</view>
+      </view>
+      <view wx:for="{{goals}}" wx:key="id" class="flow-row">
+        <view>
+          <view>{{item.goalName}}</view>
+          <view class="subtitle">进度 {{item.progress}} · {{item.statusText}}</view>
+        </view>
+        <view class="row-between" style="gap: 16rpx">
+          <button wx:if="{{isParent && item.status === 1}}" class="btn-primary" data-id="{{item.id}}" bindtap="onFulfillGoal">兑现</button>
+          <button wx:if="{{isParent && (item.status === 0 || item.status === 1)}}" class="btn-ghost" data-id="{{item.id}}" bindtap="onCancelGoal">取消</button>
+        </view>
+      </view>
+      <view wx:if="{{!loading && goals.length === 0}}" class="subtitle" style="margin-top: 16rpx">暂无目标</view>
+    </view>
+
+    <view class="card">
+      <view class="title">兑换记录</view>
+      <view wx:for="{{exchanges}}" wx:key="id" class="flow-row">
+        <view>
+          <view>{{item.goodsName}}</view>
+          <view class="subtitle">{{item.costPoints}} 积分 · {{item.statusText}}</view>
+        </view>
+        <view class="row-between" style="gap: 16rpx">
+          <button wx:if="{{isParent && item.status === 0}}" class="btn-primary" data-id="{{item.id}}" bindtap="onDeliver">发放</button>
+          <button wx:if="{{isParent && item.status === 0}}" class="btn-ghost" data-id="{{item.id}}" bindtap="onCancelExchange">取消</button>
+        </view>
+      </view>
+      <view wx:if="{{!loading && exchanges.length === 0}}" class="subtitle" style="margin-top: 16rpx">暂无兑换记录</view>
+    </view>
+  </block>
 </view>
