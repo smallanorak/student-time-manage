@@ -6,6 +6,7 @@ import com.studenttimemanage.common.exception.BizException;
 import com.studenttimemanage.common.exception.ErrorCode;
 import com.studenttimemanage.family.repository.FamilyRepository;
 import com.studenttimemanage.family.repository.FamilyRepository.MemberRow;
+import com.studenttimemanage.family.service.AuditService;
 import com.studenttimemanage.points.repository.PointsRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -21,6 +22,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -32,11 +34,17 @@ class PointsServiceTest {
     PointsRepository pointsRepository;
     @Mock
     FamilyRepository familyRepository;
+    @Mock
+    AuditService auditService;
     @InjectMocks
     PointsService pointsService;
 
     private MemberRow child(long familyId, long userId) {
         return new MemberRow(1L, familyId, userId, MemberRole.CHILD, "孩子", MemberStatus.ACTIVE);
+    }
+
+    private MemberRow parent(long familyId, long userId) {
+        return new MemberRow(2L, familyId, userId, MemberRole.PRIMARY_PARENT, "家长", MemberStatus.ACTIVE);
     }
 
     @Test
@@ -79,5 +87,47 @@ class PointsServiceTest {
         assertEquals(5, view.today());
         assertEquals(12, view.week());
         assertEquals(30, view.month());
+    }
+
+    @Test
+    void parentAdjustCreditWritesDetailAndAudit() {
+        when(familyRepository.findMember(eq(1L), eq(20L))).thenReturn(Optional.of(parent(1L, 20L)));
+        when(familyRepository.findMember(eq(1L), eq(10L))).thenReturn(Optional.of(child(1L, 10L)));
+        when(pointsRepository.sumBalance(1L, 10L)).thenReturn(10);
+        when(pointsRepository.findAccount(1L, 10L)).thenReturn(Optional.empty());
+        when(pointsRepository.createAccount(1L, 10L)).thenReturn(99L);
+
+        int after = pointsService.adminAdjust(1L, 10L, 5, "奖励表现", 20L);
+
+        assertEquals(15, after);
+        verify(pointsRepository).insertDetail(eq(1L), eq(10L), eq(4), eq(5), eq(15),
+                eq("PARENT_ADJUST"), isNull(), any(), eq(20L));
+        verify(auditService).record(eq(1L), eq(20L), eq("POINTS_ADJUST"), eq("STUDENT"), eq(10L), eq("奖励表现"));
+    }
+
+    @Test
+    void childCannotAdjustPoints() {
+        when(familyRepository.findMember(eq(1L), eq(10L))).thenReturn(Optional.of(child(1L, 10L)));
+
+        BizException ex = assertThrows(BizException.class,
+                () -> pointsService.adminAdjust(1L, 10L, -3, "扣孩子分", 10L));
+
+        assertEquals(ErrorCode.FORBIDDEN.code(), ex.errorCode().code());
+        verify(pointsRepository, never()).insertDetail(anyLong(), anyLong(), anyInt(), anyInt(),
+                anyInt(), any(), any(), any(), any());
+    }
+
+    @Test
+    void parentAdjustDebitRejectedWhenNotEnough() {
+        when(familyRepository.findMember(eq(1L), eq(20L))).thenReturn(Optional.of(parent(1L, 20L)));
+        when(familyRepository.findMember(eq(1L), eq(10L))).thenReturn(Optional.of(child(1L, 10L)));
+        when(pointsRepository.sumBalance(1L, 10L)).thenReturn(2);
+
+        BizException ex = assertThrows(BizException.class,
+                () -> pointsService.adminAdjust(1L, 10L, -10, "超额扣分", 20L));
+
+        assertEquals(ErrorCode.POINTS_NOT_ENOUGH.code(), ex.errorCode().code());
+        verify(pointsRepository, never()).insertDetail(anyLong(), anyLong(), anyInt(), anyInt(),
+                anyInt(), any(), any(), any(), any());
     }
 }

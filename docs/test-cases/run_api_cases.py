@@ -277,9 +277,20 @@ _, r = call("GET", f"/api/v1/points/details?studentId={c1}&page=1&size=50", p1_t
 ds = r.get("data", {}).get("list", [])
 ordered = all(ds[i]["id"] >= ds[i + 1]["id"] for i in range(len(ds) - 1))
 record("27", "流水按时间倒序", r.get("code") == 0 and ordered, f"count={len(ds)}")
-# 26 AC-4.3 扣分负向流水，余额不为负（接口未提供家长调整扣分入口，兑换扣分由步骤35覆盖；此处校验余额不为负）
-_, r = call("GET", f"/api/v1/points/account?studentId={c1}", p1_token)
-record("26", "余额不为负", r.get("data", {}).get("total", 0) >= 0, f"total={r.get('data', {}).get('total')}")
+# 26 AC-4.3 家长调整加减分：写负向/正向流水、记原因、余额不为负、不足拦截、非家长拒绝
+_, r = call("POST", "/api/v1/points/adjust", p1_token,
+            {"studentId": c1, "changePoints": 3, "remark": "奖励额外表现"})
+record("26a", "家长加分入账并记原因", r.get("code") == 0, f"code={r.get('code')} total={r.get('data', {}).get('total')}")
+_, r = call("POST", "/api/v1/points/adjust", p1_token,
+            {"studentId": c1, "changePoints": -8, "remark": "扣除超额部分"})
+record("26b", "家长扣分生成负向流水且余额不为负", r.get("code") == 0 and r.get("data", {}).get("total", -1) >= 0,
+       f"code={r.get('code')} total={r.get('data', {}).get('total')}")
+_, r = call("POST", "/api/v1/points/adjust", p1_token,
+            {"studentId": c1, "changePoints": -999, "remark": "超额扣分"})
+record("26c", "余额不足扣分被拦截", r.get("code") == 3002, f"code={r.get('code')}")
+_, r = call("POST", "/api/v1/points/adjust", c1_token,
+            {"studentId": c1, "changePoints": 5, "remark": "孩子自行加分"})
+record("26d", "孩子自行调整被拒", r.get("code") == 1003, f"code={r.get('code')}")
 
 # ---------- 商品与兑换 ----------
 print("== 商品与兑换 ==")
