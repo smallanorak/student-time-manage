@@ -64,6 +64,15 @@ class GoalServiceTest {
         return new MemberRow(1L, FAMILY, PARENT, MemberRole.PRIMARY_PARENT, "爸", MemberStatus.ACTIVE);
     }
 
+    private MemberRow child() {
+        return new MemberRow(2L, FAMILY, STUDENT, MemberRole.CHILD, "孩", MemberStatus.ACTIVE);
+    }
+
+    private GoalService.GoalRequest pointsGoal(long studentId) {
+        return new GoalService.GoalRequest(studentId, "连续打卡", GoalType.STREAK, 3, 0,
+                RewardType.POINTS, 20, null);
+    }
+
     private GoalRow goal(int status, int rewardType, Integer rewardPoints, int goalType, int target) {
         return new GoalRow(1L, FAMILY, STUDENT, PARENT, "连续打卡", goalType, target, 0, rewardType,
                 rewardPoints, null, status, null, null);
@@ -125,5 +134,57 @@ class GoalServiceTest {
         GoalService.GoalView view = goalService.view(g);
 
         assertEquals(2, view.progress());
+    }
+
+    @Test
+    void createRejectsStudentNotInFamily() {
+        when(familyRepository.findMember(FAMILY, PARENT)).thenReturn(Optional.of(parent()));
+        when(familyRepository.findMember(FAMILY, STUDENT)).thenReturn(Optional.empty());
+
+        BizException ex = assertThrows(BizException.class,
+                () -> goalService.create(pointsGoal(STUDENT), PARENT, FAMILY));
+
+        assertEquals(ErrorCode.FORBIDDEN, ex.errorCode());
+        verify(goalRepository, never()).insertGoal(any());
+    }
+
+    @Test
+    void createRejectsParentAsGoalStudent() {
+        when(familyRepository.findMember(FAMILY, PARENT)).thenReturn(Optional.of(parent()));
+        when(familyRepository.findMember(FAMILY, STUDENT)).thenReturn(Optional.of(parent()));
+
+        BizException ex = assertThrows(BizException.class,
+                () -> goalService.create(pointsGoal(STUDENT), PARENT, FAMILY));
+
+        assertEquals(ErrorCode.FORBIDDEN, ex.errorCode());
+        verify(goalRepository, never()).insertGoal(any());
+    }
+
+    @Test
+    void createAcceptsActiveChildInFamily() {
+        when(familyRepository.findMember(FAMILY, PARENT)).thenReturn(Optional.of(parent()));
+        when(familyRepository.findMember(FAMILY, STUDENT)).thenReturn(Optional.of(child()));
+        when(goalRepository.insertGoal(any())).thenReturn(1L);
+        when(goalRepository.findGoal(1L, FAMILY)).thenReturn(Optional.of(goal(GoalStatus.NOT_ACHIEVED,
+                RewardType.POINTS, 20, GoalType.STREAK, 3)));
+        when(goalRepository.listGoals(FAMILY, STUDENT)).thenReturn(List.of());
+
+        goalService.create(pointsGoal(STUDENT), PARENT, FAMILY);
+
+        verify(goalRepository).insertGoal(any());
+    }
+
+    @Test
+    void updateRejectsStudentNotInFamily() {
+        when(familyRepository.findMember(FAMILY, PARENT)).thenReturn(Optional.of(parent()));
+        when(goalRepository.findGoal(1L, FAMILY)).thenReturn(Optional.of(goal(GoalStatus.NOT_ACHIEVED,
+                RewardType.POINTS, 20, GoalType.STREAK, 3)));
+        when(familyRepository.findMember(FAMILY, STUDENT)).thenReturn(Optional.empty());
+
+        BizException ex = assertThrows(BizException.class,
+                () -> goalService.update(1L, pointsGoal(STUDENT), PARENT, FAMILY));
+
+        assertEquals(ErrorCode.FORBIDDEN, ex.errorCode());
+        verify(goalRepository, never()).updateGoal(any());
     }
 }

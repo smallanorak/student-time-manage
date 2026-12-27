@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -39,7 +40,7 @@ public class TaskCheckController {
         return ApiResponse.ok(Map.of("tasks", list.stream().map(TaskCheckController::toMap).toList()));
     }
 
-    @GetMapping
+    @RequestMapping(path = {"", "/calendar"}, method = RequestMethod.GET)
     public ApiResponse<Map<String, Object>> range(@RequestParam long studentId,
                                                   @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                                                   @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {

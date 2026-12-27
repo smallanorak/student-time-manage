@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -38,12 +39,22 @@ public class AuthController {
     }
 
     private Map<String, Object> buildBody(AccountService.AuthResult result) {
-        return Map.of(
-                "token", result.token(),
-                "user", Map.of(
-                        "id", result.userId(),
-                        "nickname", result.nickname() == null ? "" : result.nickname(),
-                        "avatarUrl", result.avatarUrl() == null ? "" : result.avatarUrl()));
+        Map<String, Object> body = new HashMap<>();
+        body.put("token", result.token());
+        body.put("user", Map.of(
+                "id", result.userId(),
+                "nickname", result.nickname() == null ? "" : result.nickname(),
+                "avatarUrl", result.avatarUrl() == null ? "" : result.avatarUrl()));
+        if (result.member() != null) {
+            var m = result.member();
+            body.put("member", Map.of(
+                    "familyId", m.familyId(),
+                    "userId", m.userId(),
+                    "role", m.role(),
+                    "status", m.status(),
+                    "alias", m.alias() == null ? "" : m.alias()));
+        }
+        return body;
     }
 
     public record WechatLoginRequest(@NotBlank String code, String nickname, String avatarUrl) {

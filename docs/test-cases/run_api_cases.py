@@ -48,8 +48,9 @@ def login(device_tag, nickname):
     _, r = call("POST", "/api/v1/auth/login/android",
                 body={"deviceId": f"{device_tag}-{SUFFIX}", "nickname": nickname})
     if r.get("code") != 0:
-        return None, None
-    return r["data"]["token"], r["data"]["user"]["id"]
+        return None, None, None
+    data = r["data"]
+    return data["token"], data["user"]["id"], data.get("member")
 
 
 def expect(case_id, summary, resp, expect_code, detail=""):
@@ -61,12 +62,14 @@ def expect(case_id, summary, resp, expect_code, detail=""):
 
 # ---------- 账号与家庭 ----------
 print("== 账号与家庭 ==")
-p1_token, p1 = login("parent1", "主家长")
-g1_token, g1 = login("guardian1", "共管家长")
-c1_token, c1 = login("child1", "孩子甲")
-c2_token, c2 = login("child2", "孩子乙")
-o_token, o = login("outsider", "外人")
+p1_token, p1, p1_member = login("parent1", "主家长")
+g1_token, g1, g1_member = login("guardian1", "共管家长")
+c1_token, c1, c1_member = login("child1", "孩子甲")
+c2_token, c2, c2_member = login("child2", "孩子乙")
+o_token, o, o_member = login("outsider", "外人")
 print(f"users: p1={p1} g1={g1} c1={c1} c2={c2} outsider={o}")
+# AC-1.7 新账号未加入任何家庭，member 为空
+record("1a", "未入家庭账号登录返回 member 为空", o_member is None, f"member={o_member}")
 
 # 1 AC-1.1 主家长创建家庭并生成加入码
 _, r = call("POST", "/api/v1/families", p1_token, {"name": "自测家庭" + SUFFIX})
@@ -80,6 +83,10 @@ join_code = r.get("data", {}).get("joinCode")
 _, r = call("POST", "/api/v1/families/join", c1_token, {"joinCode": join_code, "role": 2})
 ok = r.get("code") == 0 and r.get("data", {}).get("member", {}).get("status") == 1
 record("2", "孩子凭码加入直接成为正常成员", ok, f"member={r.get('data', {}).get('member')}")
+# AC-1.7 加入家庭后再次登录返回归属与角色
+_, _, c1_member_after = login("child1", "孩子甲")
+record("2b", "入家庭后登录返回 member 归属与角色",
+       c1_member_after is not None and c1_member_after.get("userId") == c1, f"member={c1_member_after}")
 
 # 3 AC-1.2/1.4 家长待确认 -> 主家长确认
 _, r = call("POST", "/api/v1/families/join", g1_token, {"joinCode": join_code, "role": 1})
@@ -123,7 +130,7 @@ _, r = call("DELETE", f"/api/v1/families/members/{c2}", g1_token)
 record("6a", "共管家长移除成员被拒", r.get("code") == 1003, f"code={r.get('code')}")
 
 # 7 AC-1.5 移除留痕 + 被移除方不可见（用一名临时成员测，避免破坏主链路）
-tmp_token, tmp = login("tmp", "临时成员")
+tmp_token, tmp, _ = login("tmp", "临时成员")
 call("POST", "/api/v1/families/join", tmp_token, {"joinCode": join_code, "role": 1})
 _, r = call("DELETE", f"/api/v1/families/members/{tmp}", p1_token)
 expect("7a", "主家长移除成员成功", r, 0)
@@ -153,6 +160,12 @@ tasks = r.get("data", {}).get("tasks", [])
 inst = next((t for t in tasks if t["taskName"] == "每日阅读"), None)
 record("13b", "今日实例已生成", inst is not None, f"tasks={len(tasks)}")
 inst_id = inst["id"] if inst else None
+# AC-3.1 日历区间接口 /tasks/calendar 返回当日实例
+today_str = time.strftime("%Y-%m-%d")
+_, r = call("GET", f"/api/v1/tasks/calendar?studentId={c1}&from={today_str}&to={today_str}", c1_token)
+cal = r.get("data", {}).get("tasks", [])
+record("13d", "日历区间接口返回当日实例", r.get("code") == 0 and inst_id in [t["id"] for t in cal],
+       f"calendar={len(cal)}")
 # 修改模板名称/积分，核对已生成实例快照不变
 call("PUT", f"/api/v1/templates/{tpl_id}", g1_token, dict(tpl_body, name="阅读升级版", pointsValue=20))
 _, r = call("GET", f"/api/v1/tasks/today?studentId={c1}", c1_token)
@@ -349,6 +362,16 @@ _, r = call("GET", f"/api/v1/goals?studentId={c1}", c1_token)
 record("31", "孩子可查看本人目标", r.get("code") == 0, f"code={r.get('code')}")
 _, r = call("GET", f"/api/v1/goals?studentId={c2}", c1_token)
 record("31b", "孩子不可见他人目标", r.get("code") == 1003, f"code={r.get('code')}")
+
+# AC-5.6 目标仅可归属本家庭正常孩子，非本家庭/非孩子身份被拦截
+_, r = call("POST", "/api/v1/goals", p1_token,
+            {"studentId": o, "goalName": "外人目标", "goalType": 0, "targetValue": 1,
+             "windowType": 0, "rewardType": 0, "rewardPoints": 3, "rewardGoodsId": None})
+record("56a", "归属非本家庭孩子目标被拦截", r.get("code") == 1003, f"code={r.get('code')} msg={r.get('message')}")
+_, r = call("POST", "/api/v1/goals", p1_token,
+            {"studentId": p1, "goalName": "归属家长目标", "goalType": 0, "targetValue": 1,
+             "windowType": 0, "rewardType": 0, "rewardPoints": 3, "rewardGoodsId": None})
+record("56b", "归属非孩子身份被拦截", r.get("code") == 1003, f"code={r.get('code')} msg={r.get('message')}")
 
 # 29 AC-5.2 达成待兑现 -> 兑现入账；30 AC-5.3 重复兑现拦截
 _, r = call("GET", f"/api/v1/goals?studentId={c1}", p1_token)

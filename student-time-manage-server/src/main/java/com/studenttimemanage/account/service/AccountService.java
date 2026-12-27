@@ -6,6 +6,8 @@ import com.studenttimemanage.common.context.UserContext;
 import com.studenttimemanage.common.enums.IdentityType;
 import com.studenttimemanage.common.exception.BizException;
 import com.studenttimemanage.common.exception.ErrorCode;
+import com.studenttimemanage.family.repository.FamilyRepository;
+import com.studenttimemanage.family.repository.FamilyRepository.MemberRow;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,15 +21,18 @@ public class AccountService {
     private final SessionService sessionService;
     private final WechatSessionClient wechatClient;
     private final PasswordHasher passwordHasher;
+    private final FamilyRepository familyRepository;
 
     public AccountService(UserRepository userRepository,
                           SessionService sessionService,
                           WechatSessionClient wechatClient,
-                          PasswordHasher passwordHasher) {
+                          PasswordHasher passwordHasher,
+                          FamilyRepository familyRepository) {
         this.userRepository = userRepository;
         this.sessionService = sessionService;
         this.wechatClient = wechatClient;
         this.passwordHasher = passwordHasher;
+        this.familyRepository = familyRepository;
     }
 
     /** 微信小程序免密登录：code 换 openid，归并用户并签发 token。 */
@@ -78,13 +83,21 @@ public class AccountService {
     private AuthResult issue(Long userId, String identityType) {
         UserRepository.UserRow user = userRepository.findUserById(userId)
                 .orElseThrow(() -> new BizException(ErrorCode.SYSTEM_ERROR));
+        MemberRow membership = familyRepository.findActiveMemberships(userId).stream()
+                .findFirst().orElse(null);
+        MemberView member = membership == null ? null : new MemberView(
+                membership.familyId(), membership.userId(), membership.role(), membership.status(), membership.alias());
         UserContext.LoginUser loginUser = new UserContext.LoginUser(
                 user.id(), null, null, identityType, UserContext.newTraceId());
         String token = sessionService.createToken(loginUser);
-        return new AuthResult(token, user.id(), user.nickname(), user.avatarUrl());
+        return new AuthResult(token, user.id(), user.nickname(), user.avatarUrl(), member);
     }
 
-    /** 登录响应：token 与用户信息；家庭成员关系由前端登录后拉取。 */
-    public record AuthResult(String token, Long userId, String nickname, String avatarUrl) {
+    /** 登录响应：token、用户信息与当前生效家庭归属；未加入家庭时 member 为空。 */
+    public record AuthResult(String token, Long userId, String nickname, String avatarUrl, MemberView member) {
+    }
+
+    /** 登录返回的家庭成员视图；role 为 0 主家长 / 1 共管家长 / 2 孩子。 */
+    public record MemberView(Long familyId, Long userId, int role, int status, String alias) {
     }
 }

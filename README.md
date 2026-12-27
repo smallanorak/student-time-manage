@@ -85,17 +85,18 @@ student-time-manage/
 │   ├── 产品业务重构设计.md      # 需求方向、PRD、产品设计
 │   ├── 详细设计.md              # 技术详细设计：架构、模型、契约、实现
 │   └── test-cases/              # 研发自测用例台账
-└── student-time-manage-server/  # 后端服务（Spring Boot 3 / Java 17）
-    └── src/
-        ├── main/                # 业务代码与迁移脚本
-        └── test/                # JUnit 5 单测
+├── student-time-manage-server/  # 后端服务（Spring Boot 3 / Java 17）
+│   └── src/
+│       ├── main/                # 业务代码与迁移脚本
+│       └── test/                # JUnit 5 单测
+└── student-time-manage-android/ # Android 原生端（Kotlin，脚手架）
 ```
 
 ## 路线图
 
 - [x] 后端服务：家庭、任务、积分、奖励、统计、提醒
 - [ ] 微信小程序端
-- [ ] Android 原生端
+- [~] Android 原生端（脚手架与登录 / 主框架，业务页面迭代中）
 - [ ] iOS 端（待免费分发与推送途径就绪后评估）
 
 ## 仓库镜像

@@ -56,13 +56,13 @@
 ### 接口清单
 
 **账号 / 家庭**
-- `POST /auth/login/wechat`、`POST /auth/login/android` 登录
+- `POST /auth/login/wechat`、`POST /auth/login/android` 登录；响应含 `token`、`user`，已入家庭时附带 `member`（familyId/role/status/alias），未入家庭 member 为空
 - `POST /families` 建家庭；`POST /families/join-code` 取加入码；`POST /families/join` 凭码加入
 - `POST /families/members/{userId}/confirm` 主家长确认；`GET /families/members` 成员列表；`DELETE /families/members/{userId}` 移除
 
 **任务**
 - `GET /templates`、`POST /templates`、`PUT /templates/{id}`、`POST /templates/{id}/enable|disable`、`POST /templates/{id}/generate`
-- `GET /tasks/today`、`GET /tasks`（区间）、`POST /tasks/{id}/check-in`、`POST /tasks/{id}/review`、`POST /tasks/{id}/leave`、`POST /tasks/{id}/skip`
+- `GET /tasks/today`、`GET /tasks` 与 `GET /tasks/calendar`（区间实例）、`POST /tasks/{id}/check-in`、`POST /tasks/{id}/review`、`POST /tasks/{id}/leave`、`POST /tasks/{id}/skip`
 
 **积分**
 - `GET /points/account`、`GET /points/details`、`POST /points/adjust`（家长手动加减分，记流水与审计）

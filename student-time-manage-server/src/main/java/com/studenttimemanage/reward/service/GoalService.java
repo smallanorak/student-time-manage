@@ -65,6 +65,7 @@ public class GoalService {
     public GoalRow create(GoalRequest req, long operatorId, long familyId) {
         assertParent(familyId, operatorId);
         validate(req);
+        assertStudentInFamily(familyId, req.studentId());
         long id = goalRepository.insertGoal(new GoalRow(null, familyId, req.studentId(), operatorId, req.goalName(),
                 req.goalType(), req.targetValue(), req.windowType(), req.rewardType(), req.rewardPoints(),
                 req.rewardGoodsId(), GoalStatus.NOT_ACHIEVED, null, null));
@@ -78,6 +79,7 @@ public class GoalService {
         GoalRow existing = goalRepository.findGoal(id, familyId)
                 .orElseThrow(() -> new BizException(ErrorCode.PARAM_INVALID, "目标不存在"));
         validate(req);
+        assertStudentInFamily(familyId, req.studentId());
         goalRepository.updateGoal(new GoalRow(id, familyId, existing.studentId(), existing.creatorId(), req.goalName(),
                 req.goalType(), req.targetValue(), req.windowType(), req.rewardType(), req.rewardPoints(),
                 req.rewardGoodsId(), existing.status(), existing.achieveTime(), existing.fulfillTime()));
@@ -200,6 +202,15 @@ public class GoalService {
         if (req.rewardType() == RewardType.GOODS && req.rewardGoodsId() == null) {
             throw new BizException(ErrorCode.PARAM_INVALID, "商品奖励须选择商品");
         }
+    }
+
+    private void assertStudentInFamily(long familyId, Long studentId) {
+        if (studentId == null) {
+            throw new BizException(ErrorCode.PARAM_INVALID, "目标归属孩子不能为空");
+        }
+        familyRepository.findMember(familyId, studentId)
+                .filter(m -> m.role() == MemberRole.CHILD && m.status() == MemberStatus.ACTIVE)
+                .orElseThrow(() -> new BizException(ErrorCode.FORBIDDEN, "孩子不属于该家庭"));
     }
 
     private void assertParent(long familyId, long operatorId) {
