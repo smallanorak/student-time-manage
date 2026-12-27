@@ -417,10 +417,15 @@ class MainActivity : AppCompatActivity() {
                 btn.setOnClickListener { exchange(g.id) }
                 actions.addView(btn)
             } else {
+                val edit = Button(this)
+                edit.text = "编辑"
+                edit.isAllCaps = false
+                edit.setOnClickListener { promptGoods(g) }
                 val toggle = Button(this)
                 toggle.text = if (g.status == 1) "上架" else "下架"
                 toggle.isAllCaps = false
                 toggle.setOnClickListener { toggleGoods(g) }
+                actions.addView(edit)
                 actions.addView(toggle)
             }
             item.addView(actions)
@@ -472,10 +477,15 @@ class MainActivity : AppCompatActivity() {
                     fulfill.setOnClickListener { fulfillGoal(goal.id) }
                     row.addView(fulfill)
                 }
+                val edit = Button(this)
+                edit.text = "编辑"
+                edit.isAllCaps = false
+                edit.setOnClickListener { promptGoal(goal) }
                 val cancel = Button(this)
                 cancel.text = "取消"
                 cancel.isAllCaps = false
                 cancel.setOnClickListener { cancelGoal(goal.id) }
+                row.addView(edit)
                 row.addView(cancel)
                 item.addView(row)
             }

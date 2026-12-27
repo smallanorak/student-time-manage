@@ -147,5 +147,13 @@ Page({
 
   addGoal() {
     wx.navigateTo({ url: '/pages/goal-form/index' });
+  },
+
+  editGoods(e) {
+    wx.navigateTo({ url: '/pages/goods-form/index?id=' + e.currentTarget.dataset.id });
+  },
+
+  editGoal(e) {
+    wx.navigateTo({ url: '/pages/goal-form/index?id=' + e.currentTarget.dataset.id });
   }
 });

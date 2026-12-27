@@ -20,6 +20,7 @@
         <view class="row-between" style="gap: 16rpx">
           <view class="plus">{{item.costPoints}} 积分</view>
           <button wx:if="{{isChild && item.status === 0}}" class="btn-primary" data-id="{{item.id}}" bindtap="onExchange">兑换</button>
+          <button wx:if="{{isParent}}" class="btn-ghost" data-id="{{item.id}}" bindtap="editGoods">编辑</button>
           <button wx:if="{{isParent}}" class="btn-ghost" data-id="{{item.id}}" data-status="{{item.status}}" bindtap="onToggleShelf">{{item.status === 1 ? '上架' : '下架'}}</button>
         </view>
       </view>
@@ -37,6 +38,7 @@
         </view>
         <view class="row-between" style="gap: 16rpx">
           <button wx:if="{{isParent && item.status === 1}}" class="btn-primary" data-id="{{item.id}}" bindtap="onFulfillGoal">兑现</button>
+          <button wx:if="{{isParent && (item.status === 0 || item.status === 1)}}" class="btn-ghost" data-id="{{item.id}}" bindtap="editGoal">编辑</button>
           <button wx:if="{{isParent && (item.status === 0 || item.status === 1)}}" class="btn-ghost" data-id="{{item.id}}" bindtap="onCancelGoal">取消</button>
         </view>
       </view>

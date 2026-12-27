@@ -2,6 +2,7 @@ const api = require('../../utils/api');
 
 Page({
   data: {
+    editingId: null,
     form: {
       name: '',
       goodsDesc: '',
@@ -12,6 +13,27 @@ Page({
     },
     stockOptions: ['不限量', '限量'],
     stockIndex: 0
+  },
+
+  onLoad(options) {
+    const id = options && options.id ? Number(options.id) : null;
+    if (!id) return;
+    this.setData({ editingId: id });
+    api.goods().then((d) => {
+      const item = ((d && d.goods) || []).find((g) => g.id === id);
+      if (!item) return;
+      this.setData({
+        stockIndex: item.stockType || 0,
+        form: {
+          name: item.name,
+          goodsDesc: item.goodsDesc || '',
+          costPoints: item.costPoints === 0 ? '' : String(item.costPoints),
+          stockType: item.stockType || 0,
+          stockTotal: item.stockTotal == null ? '' : String(item.stockTotal),
+          iconUrl: item.iconUrl || ''
+        }
+      });
+    }).catch(() => {});
   },
 
   onInput(e) {
@@ -38,7 +60,10 @@ Page({
       stockType: f.stockType,
       stockTotal: f.stockType === 1 ? Number(f.stockTotal || 0) : null
     };
-    api.createGoods(body).then(() => {
+    const req = this.data.editingId
+      ? api.updateGoods(this.data.editingId, body)
+      : api.createGoods(body);
+    req.then(() => {
       wx.showToast({ title: '已保存', icon: 'success' });
       wx.navigateBack();
     }).catch((e) => wx.showToast({ title: (e && e.message) || '保存失败', icon: 'none' }));

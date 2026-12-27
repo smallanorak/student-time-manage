@@ -43,3 +43,6 @@ __pycache__/
 
 # 推广运营台账：只存本地私有目录，不入库
 docs/promo/
+
+# 联调/自测截图物料：本地留存，不入库
+docs/test-cases/shots/
