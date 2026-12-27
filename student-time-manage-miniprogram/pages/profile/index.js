@@ -4,6 +4,7 @@ const fmt = require('../../utils/format');
 Page({
   data: {
     loggedIn: false,
+    hasFamily: false,
     nickname: '',
     roleText: '',
     isParent: false,
@@ -23,15 +24,17 @@ Page({
     }
     const user = api.getUser();
     const member = api.getMember();
+    const hasFamily = !!member;
     this.setData({
       loggedIn: true,
+      hasFamily,
       nickname: user ? user.nickname : '',
       roleText: fmt.roleText(member ? member.role : null),
       isParent: api.isParent(),
       isPrimary: api.isPrimaryParent(),
       selectedStudentId: api.getSelectedStudent()
     });
-    if (api.isParent()) this.loadMembers();
+    if (hasFamily && api.isParent()) this.loadMembers();
   },
 
   loadMembers() {
@@ -51,6 +54,31 @@ Page({
   onLogin() {
     api.loginWechat().then(() => { this.setData({ loggedIn: true }); this.onShow(); })
       .catch((e) => wx.showToast({ title: (e && e.message) || '登录失败', icon: 'none' }));
+  },
+
+  // 创建家庭：当前用户成为主家长，随后拉取本人成员关系回填会话。
+  onCreateFamily() {
+    wx.showModal({
+      title: '创建家庭',
+      editable: true,
+      placeholderText: '家庭名称（可选，默认“我的家庭”）',
+      success: (res) => {
+        if (!res.confirm) return;
+        const name = (res.content || '').trim();
+        api.createFamily(name).then(() => this.refreshSelfMember())
+          .catch((e) => wx.showToast({ title: (e && e.message) || '创建失败', icon: 'none' }));
+      }
+    });
+  },
+
+  refreshSelfMember() {
+    api.familyMembers().then((data) => {
+      const user = api.getUser();
+      const members = (data && data.members) || [];
+      const me = user ? members.find((m) => m.userId === user.id) : null;
+      if (me) api.saveMembership(me);
+      this.onShow();
+    }).catch(() => this.onShow());
   },
 
   onPickChild(e) {
@@ -96,6 +124,10 @@ Page({
     this.setData({ joinCodeInput: e.detail.value });
   },
 
+  onJoinRole(e) {
+    this.setData({ joinRole: Number(e.currentTarget.dataset.role) });
+  },
+
   submitJoin() {
     const code = this.data.joinCodeInput.trim();
     if (!code) {
@@ -103,9 +135,9 @@ Page({
       return;
     }
     api.joinFamily(code, this.data.joinRole).then(() => {
-      wx.showToast({ title: '已加入家庭', icon: 'success' });
+      wx.showToast({ title: '已提交加入', icon: 'success' });
       this.setData({ showJoin: false });
-      this.onShow();
+      this.refreshSelfMember();
     }).catch((e) => wx.showToast({ title: (e && e.message) || '加入失败', icon: 'none' }));
   },
 

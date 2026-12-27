@@ -8,10 +8,20 @@
   <block wx:if="{{loggedIn}}">
     <view class="card">
       <view class="title">{{nickname || '未设置昵称'}}</view>
-      <view class="subtitle" style="margin-top: 8rpx">身份：{{roleText}}</view>
+      <view class="subtitle" style="margin-top: 8rpx">{{hasFamily ? '身份：' + roleText : '尚未加入家庭'}}</view>
     </view>
 
-    <view wx:if="{{isParent}}" class="card">
+    <!-- 未加入家庭：创建家庭或凭码加入 -->
+    <view wx:if="{{!hasFamily}}" class="card">
+      <view class="title">加入或创建家庭</view>
+      <view class="subtitle" style="margin-top: 8rpx">创建家庭后你将成为主家长；或凭主家长分享的加入码加入。</view>
+      <view class="actions" style="margin-top: 16rpx">
+        <button class="btn-primary" bindtap="onCreateFamily">创建家庭</button>
+        <button class="btn-ghost" bindtap="openJoin">凭码加入</button>
+      </view>
+    </view>
+
+    <view wx:if="{{hasFamily && isParent}}" class="card">
       <view class="title">家庭成员</view>
       <view wx:for="{{members}}" wx:key="id" class="flow-row">
         <view>
@@ -26,7 +36,7 @@
       </view>
     </view>
 
-    <view wx:if="{{isPrimary}}" class="card">
+    <view wx:if="{{hasFamily && isPrimary}}" class="card">
       <view class="title">家庭加入码</view>
       <view class="subtitle" style="margin-top: 8rpx" wx:if="{{!joinCode}}">生成后分享给共管家长加入</view>
       <view class="join-code" wx:if="{{joinCode}}">{{joinCode}}</view>
@@ -44,6 +54,10 @@
   <view class="sheet" catchtap="">
     <view class="title">加入家庭</view>
     <input class="sheet-input" placeholder="请输入家庭加入码" value="{{joinCodeInput}}" bindinput="onJoinCodeInput" />
+    <view class="row-between" style="margin-top: 16rpx">
+      <button class="{{joinRole === 1 ? 'btn-primary' : 'btn-ghost'}}" data-role="1" bindtap="onJoinRole">我是家长</button>
+      <button class="{{joinRole === 2 ? 'btn-primary' : 'btn-ghost'}}" data-role="2" bindtap="onJoinRole">我是孩子</button>
+    </view>
     <view class="actions">
       <button class="btn-ghost" bindtap="closeJoin">取消</button>
       <button class="btn-primary" bindtap="submitJoin">加入</button>

@@ -37,6 +37,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var root: LinearLayout
     private var children: List<Member> = emptyList()
     private var members: List<Member> = emptyList()
+    private var goodsList: List<Goods> = emptyList()
     private var currentStudentId: Long = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -91,6 +92,7 @@ class MainActivity : AppCompatActivity() {
         val account = safeCall { Api.pointsAccount(currentStudentId) }
         val details = safeCall { Api.pointsDetails(currentStudentId) }?.list.orEmpty()
         val goods = safeCall { Api.goods() }?.goods.orEmpty()
+        goodsList = goods
         val goals = safeCall { Api.goals(currentStudentId) }?.goals.orEmpty()
         val exchanges = safeCall { Api.exchanges(currentStudentId) }?.records.orEmpty()
         val templates = if (Session.isParent())
@@ -606,8 +608,30 @@ class MainActivity : AppCompatActivity() {
 
     private fun renderNoFamily() {
         root.removeAllViews()
-        appendEmpty("尚未加入家庭。请联系主家长获取加入码后加入。")
+        val card = card()
+        card.addView(emptyText("尚未加入家庭：可创建家庭成为主家长，或凭主家长分享的加入码加入。"))
+        val row = LinearLayout(this)
+        row.orientation = LinearLayout.HORIZONTAL
+        val create = Button(this)
+        create.text = "创建家庭"
+        create.isAllCaps = false
+        create.setOnClickListener { promptCreateFamily() }
+        val join = Button(this)
+        join.text = "凭码加入"
+        join.isAllCaps = false
+        join.setOnClickListener { promptJoin() }
+        row.addView(create)
+        row.addView(join)
+        card.addView(row)
+        root.addView(card)
         appendFooter()
+    }
+
+    private suspend fun reloadMembership() {
+        val all = Api.familyMembers()?.members.orEmpty()
+        members = all
+        val me = all.find { it.userId == Session.userId() }
+        if (me != null) Session.saveMembership(me)
     }
 
     private fun appendLoading(text: String) {
@@ -759,19 +783,54 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun promptCreateFamily() {
+        val input = EditText(this)
+        input.hint = "家庭名称（可选，默认“我的家庭”）"
+        AlertDialog.Builder(this)
+            .setTitle("创建家庭")
+            .setView(input)
+            .setPositiveButton("创建") { _, _ ->
+                lifecycleScope.launch {
+                    safeCall { Api.createFamily(input.text.toString().trim()) }
+                    reloadMembership()
+                    if (Session.role() == -1) renderNoFamily() else load()
+                }
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
     private fun promptJoin() {
         val input = EditText(this)
         input.hint = "请输入家庭加入码"
+        val roleHolder = intArrayOf(Roles.GUARDIAN_PARENT)
+        val roleRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            val parentBtn = Button(this@MainActivity).apply {
+                text = "我是家长"; isAllCaps = false
+                setOnClickListener { roleHolder[0] = Roles.GUARDIAN_PARENT }
+            }
+            val childBtn = Button(this@MainActivity).apply {
+                text = "我是孩子"; isAllCaps = false
+                setOnClickListener { roleHolder[0] = Roles.CHILD }
+            }
+            addView(parentBtn); addView(childBtn)
+        }
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(8), dp(16), 0)
+            addView(input); addView(roleRow)
+        }
         AlertDialog.Builder(this)
             .setTitle("凭码加入")
-            .setView(input)
+            .setView(box)
             .setPositiveButton("加入") { _, _ ->
                 val code = input.text.toString().trim()
                 if (code.isBlank()) return@setPositiveButton
                 lifecycleScope.launch {
-                    safeCall { Api.joinFamily(code, Roles.GUARDIAN_PARENT) }
-                    Toast.makeText(this@MainActivity, "已加入家庭", Toast.LENGTH_SHORT).show()
-                    load()
+                    safeCall { Api.joinFamily(code, roleHolder[0]) }
+                    reloadMembership()
+                    if (Session.role() == -1) renderNoFamily() else load()
                 }
             }
             .setNegativeButton("取消", null)
@@ -808,28 +867,41 @@ class MainActivity : AppCompatActivity() {
     private fun promptTemplate(existing: TaskTemplate?) {
         val name = EditText(this).apply { hint = "模板名称"; setText(existing?.name ?: "") }
         val desc = EditText(this).apply { hint = "任务描述"; setText(existing?.taskDesc ?: "") }
+        val cycleType = EditText(this).apply { hint = "周期类型 0单次 1每周 2固定日期"; setText((existing?.cycleType ?: 0).toString()) }
+        val cycleValue = EditText(this).apply {
+            hint = "周期值：日期或星期1-7逗号串"
+            setText(existing?.cycleValue ?: java.time.LocalDate.now().toString())
+        }
+        val startTime = EditText(this).apply { hint = "开始时段 HH:mm"; setText(existing?.startTime?.take(5) ?: "09:00") }
+        val endTime = EditText(this).apply { hint = "结束时段 HH:mm"; setText(existing?.endTime?.take(5) ?: "10:00") }
+        val pointsRule = EditText(this).apply { hint = "积分规则 0全额 1打折 2超时不计"; setText((existing?.pointsRule ?: 0).toString()) }
         val points = EditText(this).apply { hint = "按时积分"; inputType = android.text.InputType.TYPE_CLASS_NUMBER; setText(existing?.pointsValue?.toString() ?: "") }
+        val overtime = EditText(this).apply { hint = "超时打折积分"; inputType = android.text.InputType.TYPE_CLASS_NUMBER; setText((existing?.overtimePoints ?: 0).toString()) }
+        val reminder = EditText(this).apply { hint = "提醒间隔 5/10/15 分钟"; setText((existing?.reminderInterval ?: 5).toString()) }
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(8), dp(16), 0)
-            addView(name); addView(desc); addView(points)
+            addView(name); addView(desc); addView(cycleType); addView(cycleValue)
+            addView(startTime); addView(endTime); addView(pointsRule); addView(points)
+            addView(overtime); addView(reminder)
         }
         AlertDialog.Builder(this)
             .setTitle(if (existing == null) "新增模板" else "编辑模板")
             .setView(box)
             .setPositiveButton("保存") { _, _ ->
+                val toSec = { v: String -> if (v.length == 5) "$v:00" else v }
                 val body = mapOf(
                     "studentId" to currentStudentId,
                     "name" to name.text.toString().trim(),
                     "taskDesc" to desc.text.toString().trim(),
-                    "cycleType" to 0,
-                    "cycleValue" to "",
-                    "startTime" to "",
-                    "endTime" to "",
-                    "pointsRule" to 0,
+                    "cycleType" to (cycleType.text.toString().trim().toIntOrNull() ?: 0),
+                    "cycleValue" to cycleValue.text.toString().trim(),
+                    "startTime" to toSec(startTime.text.toString().trim()),
+                    "endTime" to toSec(endTime.text.toString().trim()),
+                    "pointsRule" to (pointsRule.text.toString().trim().toIntOrNull() ?: 0),
                     "pointsValue" to (points.text.toString().trim().toIntOrNull() ?: 0),
-                    "overtimePoints" to 0,
-                    "reminderInterval" to 0
+                    "overtimePoints" to (overtime.text.toString().trim().toIntOrNull() ?: 0),
+                    "reminderInterval" to (reminder.text.toString().trim().toIntOrNull() ?: 5)
                 )
                 lifecycleScope.launch {
                     safeCall {
@@ -862,22 +934,25 @@ class MainActivity : AppCompatActivity() {
         val name = EditText(this).apply { hint = "商品名称"; setText(existing?.name ?: "") }
         val desc = EditText(this).apply { hint = "商品描述"; setText(existing?.goodsDesc ?: "") }
         val cost = EditText(this).apply { hint = "兑换积分"; inputType = android.text.InputType.TYPE_CLASS_NUMBER; setText(existing?.costPoints?.toString() ?: "") }
+        val stockType = EditText(this).apply { hint = "库存类型 0不限量 1限量"; setText((existing?.stockType ?: 0).toString()) }
+        val stockTotal = EditText(this).apply { hint = "限量库存总量"; inputType = android.text.InputType.TYPE_CLASS_NUMBER; setText(existing?.stockTotal?.toString() ?: "") }
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(8), dp(16), 0)
-            addView(name); addView(desc); addView(cost)
+            addView(name); addView(desc); addView(cost); addView(stockType); addView(stockTotal)
         }
         AlertDialog.Builder(this)
             .setTitle(if (existing == null) "新增商品" else "编辑商品")
             .setView(box)
             .setPositiveButton("保存") { _, _ ->
+                val type = stockType.text.toString().trim().toIntOrNull() ?: 0
                 val body = mapOf(
                     "name" to name.text.toString().trim(),
                     "goodsDesc" to desc.text.toString().trim(),
                     "iconUrl" to "",
                     "costPoints" to (cost.text.toString().trim().toIntOrNull() ?: 0),
-                    "stockType" to 0,
-                    "stockTotal" to null
+                    "stockType" to type,
+                    "stockTotal" to if (type == 1) (stockTotal.text.toString().trim().toIntOrNull() ?: 0) else null
                 )
                 lifecycleScope.launch {
                     safeCall {
@@ -893,25 +968,34 @@ class MainActivity : AppCompatActivity() {
     private fun promptGoal(existing: Goal?) {
         val name = EditText(this).apply { hint = "目标名称"; setText(existing?.goalName ?: "") }
         val target = EditText(this).apply { hint = "目标值"; inputType = android.text.InputType.TYPE_CLASS_NUMBER; setText(existing?.targetValue?.toString() ?: "") }
-        val reward = EditText(this).apply { hint = "奖励积分"; inputType = android.text.InputType.TYPE_CLASS_NUMBER; setText(existing?.rewardPoints?.toString() ?: "") }
+        val goalType = EditText(this).apply { hint = "目标类型 0连续打卡 1完成率 2无超时"; setText((existing?.goalType ?: 0).toString()) }
+        val rewardType = EditText(this).apply { hint = "奖励形式 0积分 1商品"; setText((existing?.rewardType ?: 0).toString()) }
+        val rewardPoints = EditText(this).apply { hint = "奖励积分"; inputType = android.text.InputType.TYPE_CLASS_NUMBER; setText(existing?.rewardPoints?.toString() ?: "") }
+        val goodsId = EditText(this).apply { hint = "奖励商品 ID（商品奖励时填）"; existing?.rewardGoodsId?.let { setText(it.toString()) } }
+        val hint = EditText(this).apply {
+            isFocusable = false
+            setText("可选商品：" + (if (goodsList.isEmpty()) "无" else goodsList.joinToString { "${it.id} ${it.name}" }))
+        }
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(8), dp(16), 0)
-            addView(name); addView(target); addView(reward)
+            addView(name); addView(target); addView(goalType); addView(rewardType)
+            addView(rewardPoints); addView(goodsId); addView(hint)
         }
         AlertDialog.Builder(this)
             .setTitle(if (existing == null) "新增目标" else "编辑目标")
             .setView(box)
             .setPositiveButton("保存") { _, _ ->
+                val rType = rewardType.text.toString().trim().toIntOrNull() ?: 0
                 val body = mapOf(
                     "studentId" to currentStudentId,
                     "goalName" to name.text.toString().trim(),
-                    "goalType" to 0,
+                    "goalType" to (goalType.text.toString().trim().toIntOrNull() ?: 0),
                     "targetValue" to (target.text.toString().trim().toIntOrNull() ?: 0),
                     "windowType" to 0,
-                    "rewardType" to 0,
-                    "rewardPoints" to (reward.text.toString().trim().toIntOrNull() ?: 0),
-                    "rewardGoodsId" to null
+                    "rewardType" to rType,
+                    "rewardPoints" to if (rType == 0) (rewardPoints.text.toString().trim().toIntOrNull() ?: 0) else null,
+                    "rewardGoodsId" to if (rType == 1) (goodsId.text.toString().trim().toLongOrNull() ?: 0L) else null
                 )
                 lifecycleScope.launch {
                     safeCall {

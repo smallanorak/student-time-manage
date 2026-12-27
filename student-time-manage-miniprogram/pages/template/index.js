@@ -16,12 +16,16 @@ Page({
       pointsRule: 0,
       pointsValue: '',
       overtimePoints: '',
-      reminderInterval: ''
+      reminderInterval: 5
     },
     cycleOptions: ['单次', '每周指定天数', '固定日期'],
     ruleOptions: ['按时全额', '超时打折', '超时不计'],
+    reminderOptions: ['5 分钟', '10 分钟', '15 分钟'],
+    reminderValues: [5, 10, 15],
     cycleIndex: 0,
-    ruleIndex: 0
+    ruleIndex: 0,
+    reminderIndex: 0,
+    cycleValuePlaceholder: '单次任务请填日期（如 2026-01-01）'
   },
 
   onShow() {
@@ -45,12 +49,28 @@ Page({
 
   onCycle(e) {
     const idx = Number(e.detail.value);
-    this.setData({ cycleIndex: idx, 'form.cycleType': idx });
+    this.setData({ cycleIndex: idx, 'form.cycleType': idx, cycleValuePlaceholder: this.cyclePlaceholder(idx) });
   },
 
   onRule(e) {
     const idx = Number(e.detail.value);
     this.setData({ ruleIndex: idx, 'form.pointsRule': idx });
+  },
+
+  onReminder(e) {
+    const idx = Number(e.detail.value);
+    this.setData({ reminderIndex: idx, 'form.reminderInterval': this.data.reminderValues[idx] });
+  },
+
+  cyclePlaceholder(idx) {
+    if (idx === 1) return '每周命中星期，1-7 逗号分隔（如 1,3,5）';
+    if (idx === 2) return '固定日期，逗号分隔（如 2026-01-01,2026-01-03）';
+    return '单次任务请填日期（如 2026-01-01）';
+  },
+
+  toHM(value) {
+    if (!value) return '';
+    return value.length > 5 ? value.slice(0, 5) : value;
   },
 
   openCreate() {
@@ -59,25 +79,29 @@ Page({
       showForm: true,
       form: {
         name: '', taskDesc: '', cycleType: 0, cycleValue: '', startTime: '', endTime: '',
-        pointsRule: 0, pointsValue: '', overtimePoints: '', reminderInterval: ''
+        pointsRule: 0, pointsValue: '', overtimePoints: '', reminderInterval: 5
       },
-      cycleIndex: 0, ruleIndex: 0
+      cycleIndex: 0, ruleIndex: 0, reminderIndex: 0,
+      cycleValuePlaceholder: this.cyclePlaceholder(0)
     });
   },
 
   openEdit(e) {
     const t = this.data.templates.find((x) => x.id === e.currentTarget.dataset.id);
     if (!t) return;
+    const reminderIndex = this.data.reminderValues.indexOf(t.reminderInterval);
     this.setData({
       editing: t.id,
       showForm: true,
       form: {
         name: t.name, taskDesc: t.taskDesc, cycleType: t.cycleType, cycleValue: t.cycleValue,
-        startTime: (t.startTime || '').slice(0, 10), endTime: (t.endTime || '').slice(0, 10),
+        startTime: this.toHM(t.startTime), endTime: this.toHM(t.endTime),
         pointsRule: t.pointsRule, pointsValue: t.pointsValue, overtimePoints: t.overtimePoints,
         reminderInterval: t.reminderInterval
       },
-      cycleIndex: t.cycleType, ruleIndex: t.pointsRule
+      cycleIndex: t.cycleType, ruleIndex: t.pointsRule,
+      reminderIndex: reminderIndex < 0 ? 0 : reminderIndex,
+      cycleValuePlaceholder: this.cyclePlaceholder(t.cycleType)
     });
   },
 
@@ -95,18 +119,26 @@ Page({
       wx.showToast({ title: '请填写模板名称和积分值', icon: 'none' });
       return;
     }
+    if (!f.startTime || !f.endTime) {
+      wx.showToast({ title: '请设置任务起止时段', icon: 'none' });
+      return;
+    }
+    if (!f.cycleValue) {
+      wx.showToast({ title: this.data.cycleValuePlaceholder, icon: 'none' });
+      return;
+    }
     const body = {
       studentId: this.data.studentId,
       name: f.name,
       taskDesc: f.taskDesc,
       cycleType: f.cycleType,
       cycleValue: f.cycleValue,
-      startTime: f.startTime,
-      endTime: f.endTime,
+      startTime: f.startTime.length === 5 ? f.startTime + ':00' : f.startTime,
+      endTime: f.endTime.length === 5 ? f.endTime + ':00' : f.endTime,
       pointsRule: f.pointsRule,
       pointsValue: Number(f.pointsValue),
       overtimePoints: Number(f.overtimePoints || 0),
-      reminderInterval: Number(f.reminderInterval || 0)
+      reminderInterval: f.reminderInterval
     };
     const req = this.data.editing
       ? api.updateTemplate(this.data.editing, body)

@@ -12,7 +12,7 @@
       <view class="tag">{{item.status === 1 ? '已停用' : '启用中'}}</view>
     </view>
     <view class="subtitle" style="margin-top: 8rpx">{{item.taskDesc}}</view>
-    <view class="subtitle" style="margin-top: 8rpx">积分 {{item.pointsValue}} · 超时积分 {{item.overtimePoints}}</view>
+    <view class="subtitle" style="margin-top: 8rpx">{{item.startTime}} ~ {{item.endTime}} · 积分 {{item.pointsValue}} · 超时积分 {{item.overtimePoints}}</view>
     <view class="actions">
       <button class="btn-ghost" data-id="{{item.id}}" bindtap="openEdit">编辑</button>
       <button class="btn-ghost" data-id="{{item.id}}" data-status="{{item.status}}" bindtap="onToggle">{{item.status === 1 ? '启用' : '停用'}}</button>
@@ -31,16 +31,19 @@
     <picker range="{{cycleOptions}}" value="{{cycleIndex}}" bindchange="onCycle">
       <view class="sheet-input">周期：{{cycleOptions[cycleIndex]}}</view>
     </picker>
-    <input class="sheet-input" placeholder="周期值（如周一三五）" value="{{form.cycleValue}}" data-field="cycleValue" bindinput="onInput" />
+    <input class="sheet-input" placeholder="{{cycleValuePlaceholder}}" value="{{form.cycleValue}}" data-field="cycleValue" bindinput="onInput" />
     <view class="row-between" style="gap: 16rpx">
-      <input class="sheet-input" type="date" value="{{form.startTime}}" data-field="startTime" bindinput="onInput" />
-      <input class="sheet-input" type="date" value="{{form.endTime}}" data-field="endTime" bindinput="onInput" />
+      <input class="sheet-input" type="time" value="{{form.startTime}}" data-field="startTime" bindinput="onInput" />
+      <input class="sheet-input" type="time" value="{{form.endTime}}" data-field="endTime" bindinput="onInput" />
     </view>
     <picker range="{{ruleOptions}}" value="{{ruleIndex}}" bindchange="onRule">
       <view class="sheet-input">积分规则：{{ruleOptions[ruleIndex]}}</view>
     </picker>
     <input class="sheet-input" type="number" placeholder="按时积分" value="{{form.pointsValue}}" data-field="pointsValue" bindinput="onInput" />
-    <input class="sheet-input" type="number" placeholder="超时积分" value="{{form.overtimePoints}}" data-field="overtimePoints" bindinput="onInput" />
+    <input wx:if="{{form.pointsRule === 1}}" class="sheet-input" type="number" placeholder="超时打折积分" value="{{form.overtimePoints}}" data-field="overtimePoints" bindinput="onInput" />
+    <picker range="{{reminderOptions}}" value="{{reminderIndex}}" bindchange="onReminder">
+      <view class="sheet-input">提醒：{{reminderOptions[reminderIndex]}}</view>
+    </picker>
     <view class="actions">
       <button class="btn-ghost" bindtap="closeForm">取消</button>
       <button class="btn-primary" bindtap="submit">保存</button>
