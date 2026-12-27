@@ -78,9 +78,8 @@ public class ExchangeService {
         pointsService.adjust(familyId, studentId, PointsChangeType.GOODS_EXCHANGE, -goods.costPoints(),
                 "GOODS", goodsId, goods.name(), operatorId);
 
-        int remaining = goods.stockType() == 1 ? goods.stockRemaining() - 1 : null;
         if (goods.stockType() == 1) {
-            goodsRepository.deductStock(goodsId, remaining);
+            goodsRepository.deductStock(goodsId, goods.stockRemaining() - 1);
         }
         long id = exchangeRepository.insertRecord(familyId, studentId, goodsId, goods.costPoints(), operatorId);
         return exchangeRepository.findRecord(id, familyId).orElseThrow(() -> new BizException(ErrorCode.SYSTEM_ERROR));

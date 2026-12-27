@@ -81,4 +81,20 @@ class ExchangeServiceTest {
         assertEquals(ErrorCode.STOCK_NOT_ENOUGH, ex.errorCode());
         verify(pointsService, never()).adjust(anyLong(), anyLong(), anyInt(), anyInt(), any(), any(), any(), any());
     }
+
+    @Test
+    void exchangeUnlimitedGoodsDoesNotTouchStock() {
+        when(familyRepository.findMember(FAMILY, STUDENT)).thenReturn(Optional.of(child()));
+        GoodsRow goods = new GoodsRow(6L, FAMILY, "不限量", null, null, 10, 0, null, null, GoodsStatus.ON_SHELF);
+        when(goodsRepository.findGoods(6L, FAMILY)).thenReturn(Optional.of(goods));
+        when(exchangeRepository.insertRecord(FAMILY, STUDENT, 6L, 10, STUDENT)).thenReturn(98L);
+        when(exchangeRepository.findRecord(98L, FAMILY)).thenReturn(Optional.of(
+                new ExchangeRow(98L, FAMILY, STUDENT, 6L, 10, 0, null, null, STUDENT, LocalDateTime.now())));
+
+        exchangeService.exchange(6L, STUDENT, FAMILY);
+
+        verify(pointsService).adjust(eq(FAMILY), eq(STUDENT), eq(PointsChangeType.GOODS_EXCHANGE), eq(-10),
+                eq("GOODS"), eq(6L), any(), eq(STUDENT));
+        verify(goodsRepository, never()).deductStock(anyLong(), anyInt());
+    }
 }
