@@ -59,7 +59,7 @@ smtm:
   wechat:
     appid: ${SMTM_WECHAT_APPID:}
     secret: ${SMTM_WECHAT_SECRET:}
-  # 口令哈希参数：PBKDF2 迭代次数与盐值 pepper，生产必须环境变量注入
+  # 口令哈希参数：PBKDF2 迭代次数与 pepper（pepper 参与派生，不落密文，生产注入非空随机值）
   crypto:
     pbkdf2-iterations: ${SMTM_CRYPTO_ITERATIONS:310000}
     pepper: ${SMTM_CRYPTO_PEPPER:}
