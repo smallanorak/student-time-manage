@@ -19,7 +19,8 @@
         </view>
         <view class="row-between" style="gap: 16rpx">
           <view class="plus">{{item.costPoints}} 积分</view>
-          <button wx:if="{{isChild && item.status === 0}}" class="btn-primary" data-id="{{item.id}}" bindtap="onExchange">兑换</button>
+          <text wx:if="{{isChild && item.status === 0 && item.soldOut}}" class="subtitle">已售罄</text>
+          <button wx:if="{{isChild && item.status === 0 && !item.soldOut}}" class="btn-primary" data-id="{{item.id}}" bindtap="onExchange">兑换</button>
           <button wx:if="{{isParent}}" class="btn-ghost" data-id="{{item.id}}" bindtap="editGoods">编辑</button>
           <button wx:if="{{isParent}}" class="btn-ghost" data-id="{{item.id}}" data-status="{{item.status}}" bindtap="onToggleShelf">{{item.status === 1 ? '上架' : '下架'}}</button>
         </view>

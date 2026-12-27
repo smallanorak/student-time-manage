@@ -53,7 +53,7 @@ Page({
     }
     this.setData({ loading: true, error: '' });
     api.goods().then((d) => {
-      const goods = (d && d.goods) || [];
+      const goods = this.decorateGoods((d && d.goods) || []);
       this.setData({ goods });
       return Promise.all([
         api.goals(sid).then((g) => this.setData({ goals: this.decorateGoals((g && g.goals) || []) })),
@@ -63,6 +63,13 @@ Page({
     })
       .then(() => this.setData({ loading: false }))
       .catch((e) => this.setData({ loading: false, error: (e && e.message) || '加载失败' }));
+  },
+
+  decorateGoods(list) {
+    return list.map((g) => {
+      const soldOut = g.stockType === 1 && (g.stockRemaining == null || g.stockRemaining <= 0);
+      return { ...g, soldOut };
+    });
   },
 
   decorateGoals(list) {

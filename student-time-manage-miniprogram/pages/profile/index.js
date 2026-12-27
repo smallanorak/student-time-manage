@@ -39,7 +39,7 @@ Page({
 
   loadMembers() {
     api.familyMembers().then((data) => {
-      const members = (data && data.members) || [];
+      const members = this.decorateMembers((data && data.members) || []);
       this.setData({ members });
       if (!this.data.selectedStudentId) {
         const first = members.find((k) => k.role === 2);
@@ -49,6 +49,14 @@ Page({
         }
       }
     }).catch(() => {});
+  },
+
+  decorateMembers(list) {
+    return list.map((m) => ({
+      ...m,
+      roleText: fmt.roleText(m.role),
+      statusText: fmt.memberStatusText(m.status)
+    }));
   },
 
   onLogin() {

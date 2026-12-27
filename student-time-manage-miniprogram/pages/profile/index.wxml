@@ -26,7 +26,7 @@
       <view wx:for="{{members}}" wx:key="id" class="flow-row">
         <view>
           <view>{{item.alias || '用户#' + item.userId}}</view>
-          <view class="subtitle">角色 {{item.role}} · 状态 {{item.status}}</view>
+          <view class="subtitle">{{item.roleText}} · {{item.statusText}}</view>
         </view>
         <view class="row-between" style="gap: 16rpx">
           <button wx:if="{{item.role === 2}}" class="btn-ghost" data-id="{{item.userId}}" bindtap="onPickChild">切换</button>

@@ -5,6 +5,7 @@ const GOAL_STATUS_TEXT = ['未达成', '已达成待兑现', '已兑现', '已�
 const EXCHANGE_STATUS_TEXT = ['待发放', '已发放', '已取消'];
 const POINTS_CHANGE_TYPE_TEXT = ['任务完成', '超时完成', '目标奖励', '商品兑换', '家长调整'];
 const ROLE_TEXT = ['主家长', '共管家长', '孩子'];
+const MEMBER_STATUS_TEXT = ['待确认', '正常', '已移除'];
 
 function taskStatusText(s) {
   return TASK_STATUS_TEXT[s] || '未知';
@@ -26,10 +27,15 @@ function roleText(r) {
   return ROLE_TEXT[r] || '未知';
 }
 
+function memberStatusText(s) {
+  return MEMBER_STATUS_TEXT[s] || '未知';
+}
+
 module.exports = {
   taskStatusText,
   goalStatusText,
   exchangeStatusText,
   pointsChangeTypeText,
-  roleText
+  roleText,
+  memberStatusText
 };
