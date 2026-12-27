@@ -115,4 +115,15 @@ class GoalServiceTest {
 
         verify(goalRepository).rollbackNotAchieved(eq(1L));
     }
+
+    @Test
+    void viewComputesCurrentProgressInsteadOfZero() {
+        GoalRow g = goal(GoalStatus.NOT_ACHIEVED, RewardType.POINTS, 20, GoalType.STREAK, 3);
+        when(taskRepository.listDoneDates(FAMILY, STUDENT))
+                .thenReturn(List.of(LocalDate.now().minusDays(1), LocalDate.now()));
+
+        GoalService.GoalView view = goalService.view(g);
+
+        assertEquals(2, view.progress());
+    }
 }

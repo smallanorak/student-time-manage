@@ -57,7 +57,7 @@ public class GoalService {
         MemberRow me = assertActiveMember(familyId, operatorId);
         assertVisibleStudent(me, familyId, studentId);
         return goalRepository.listGoals(familyId, studentId).stream()
-                .map(g -> new GoalView(g, progress(g)))
+                .map(this::view)
                 .toList();
     }
 
@@ -68,6 +68,7 @@ public class GoalService {
         long id = goalRepository.insertGoal(new GoalRow(null, familyId, req.studentId(), operatorId, req.goalName(),
                 req.goalType(), req.targetValue(), req.windowType(), req.rewardType(), req.rewardPoints(),
                 req.rewardGoodsId(), GoalStatus.NOT_ACHIEVED, null, null));
+        recalcForStudent(familyId, req.studentId());
         return goalRepository.findGoal(id, familyId).orElseThrow(() -> new BizException(ErrorCode.SYSTEM_ERROR));
     }
 
@@ -80,6 +81,7 @@ public class GoalService {
         goalRepository.updateGoal(new GoalRow(id, familyId, existing.studentId(), existing.creatorId(), req.goalName(),
                 req.goalType(), req.targetValue(), req.windowType(), req.rewardType(), req.rewardPoints(),
                 req.rewardGoodsId(), existing.status(), existing.achieveTime(), existing.fulfillTime()));
+        recalcForStudent(familyId, existing.studentId());
         return goalRepository.findGoal(id, familyId).orElseThrow(() -> new BizException(ErrorCode.SYSTEM_ERROR));
     }
 
@@ -226,6 +228,11 @@ public class GoalService {
             throw new BizException(ErrorCode.FORBIDDEN, "待确认成员无操作权限");
         }
         return member;
+    }
+
+    /** 按最新数据计算进度并包装为视图，供创建/更新后返回。 */
+    public GoalView view(GoalRow row) {
+        return new GoalView(row, progress(row));
     }
 
     public record GoalRequest(Long studentId, String goalName, int goalType, int targetValue, Integer windowType,

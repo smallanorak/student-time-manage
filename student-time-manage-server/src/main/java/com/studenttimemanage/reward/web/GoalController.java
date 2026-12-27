@@ -46,7 +46,7 @@ public class GoalController {
         long userId = currentUserId();
         long familyId = familyService.currentActiveFamilyId(userId);
         var row = goalService.create(req, userId, familyId);
-        return ApiResponse.ok(Map.of("goal", toMap(new GoalView(row, 0))));
+        return ApiResponse.ok(Map.of("goal", toMap(goalService.view(row))));
     }
 
     @PutMapping("/{id}")
@@ -54,7 +54,7 @@ public class GoalController {
         long userId = currentUserId();
         long familyId = familyService.currentActiveFamilyId(userId);
         var row = goalService.update(id, req, userId, familyId);
-        return ApiResponse.ok(Map.of("goal", toMap(new GoalView(row, 0))));
+        return ApiResponse.ok(Map.of("goal", toMap(goalService.view(row))));
     }
 
     @PostMapping("/{id}/fulfill")

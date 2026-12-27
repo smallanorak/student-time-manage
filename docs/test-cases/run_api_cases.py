@@ -252,7 +252,7 @@ expect("22b", "跳过置旁路状态", r, 0)
 # 21 AC-3.5 未到开始时间不可打卡（模板时段设为未来，生成今日实例）
 future_tpl = {
     "studentId": c1, "name": "晨跑", "cycleType": 0, "cycleValue": time.strftime("%Y-%m-%d"),
-    "startTime": "23:59", "endTime": "23:59", "pointsRule": 0, "pointsValue": 6,
+    "startTime": "23:58", "endTime": "23:59", "pointsRule": 0, "pointsValue": 6,
     "overtimePoints": None, "reminderInterval": 5,
 }
 _, r = call("POST", "/api/v1/templates", g1_token, future_tpl)
