@@ -172,7 +172,8 @@ record("15c", "提醒间隔越界拦截", r.get("code") == 2001, f"code={r.get('
 _, r = call("POST", f"/api/v1/templates/{tpl_id}/disable", p1_token)
 expect("14a", "停用模板", r, 0)
 _, r = call("POST", f"/api/v1/templates/{tpl_id}/generate?days=7", p1_token)
-record("14b", "停用后不生成新实例", r.get("code") == 0, f"created={r.get('data', {}).get('created')}")
+record("14b", "停用后不生成新实例", r.get("code") == 0 and r.get("data", {}).get("created") == 0,
+       f"created={r.get('data', {}).get('created')}")
 call("POST", f"/api/v1/templates/{tpl_id}/enable", p1_token)
 
 # 16 AC-3.1 孩子仅见本人当日任务
