@@ -2,6 +2,7 @@ package com.studenttimemanage.android.ui
 
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import android.widget.Button
 import android.widget.EditText
 import android.widget.Toast
@@ -57,8 +58,10 @@ class LoginActivity : AppCompatActivity() {
                 startActivity(Intent(this@LoginActivity, MainActivity::class.java))
                 finish()
             } catch (e: ApiException) {
+                Log.e("SMTM", "login ApiException code=${e.code}: ${e.message}", e)
                 Toast.makeText(this@LoginActivity, e.message ?: "登录失败", Toast.LENGTH_SHORT).show()
             } catch (e: Exception) {
+                Log.e("SMTM", "login error: ${e.message}", e)
                 Toast.makeText(this@LoginActivity, "网络异常：${e.message}", Toast.LENGTH_SHORT).show()
             }
         }

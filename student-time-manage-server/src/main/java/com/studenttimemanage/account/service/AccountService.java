@@ -57,12 +57,20 @@ public class AccountService {
         Long userId;
 
         if (hasPassword) {
-            var credential = userRepository.findCredentialByPhone(phone)
-                    .orElseThrow(() -> new BizException(ErrorCode.AUTH_FAILED));
-            if (!passwordHasher.matches(password, credential.passwordHash())) {
-                throw new BizException(ErrorCode.AUTH_FAILED);
+            var credential = userRepository.findCredentialByPhone(phone);
+            if (credential.isPresent()) {
+                if (!passwordHasher.matches(password, credential.get().passwordHash())) {
+                    throw new BizException(ErrorCode.AUTH_FAILED);
+                }
+                userId = credential.get().userId();
+            } else {
+                // 无账号首登：建档、绑定身份并写入口令凭证
+                long id = userRepository.insertUser(nickname, null);
+                userRepository.bindIdentity(id, IdentityType.APP_ANDROID, "phone:" + phone.trim());
+                userRepository.upsertCredential(id, IdentityType.APP_ANDROID, phone.trim(),
+                        passwordHasher.hash(password));
+                userId = id;
             }
-            userId = credential.userId();
         } else {
             String identifier = "device:" + (deviceId == null ? "" : deviceId.trim());
             userId = userRepository.findIdentity(IdentityType.APP_ANDROID, identifier)
@@ -73,10 +81,6 @@ public class AccountService {
                     });
         }
 
-        if (hasPassword && userRepository.findCredentialByPhone(phone).isEmpty()) {
-            userRepository.upsertCredential(userId, IdentityType.APP_ANDROID, phone,
-                    passwordHasher.hash(password));
-        }
         return issue(userId, IdentityType.APP_ANDROID);
     }
 
