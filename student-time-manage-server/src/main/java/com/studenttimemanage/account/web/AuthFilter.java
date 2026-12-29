@@ -17,8 +17,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * 鉴权过滤器：解析 Bearer token，注入登录上下文；白名单外未登录返回 1001。
@@ -28,8 +28,10 @@ import java.util.Optional;
 @Component
 public class AuthFilter extends OncePerRequestFilter {
 
-    private static final List<String> WHITELIST = List.of(
-            "/api/v1/auth/",
+    /** 精确路径白名单：不做前缀匹配，避免未来新增 /api/v1/auth/ 下接口被无意放行 */
+    private static final Set<String> WHITELIST = Set.of(
+            "/api/v1/auth/login/android",
+            "/api/v1/auth/login/wechat",
             "/api/v1/ping"
     );
 
@@ -72,7 +74,7 @@ public class AuthFilter extends OncePerRequestFilter {
     }
 
     private boolean isWhitelisted(String path) {
-        return WHITELIST.stream().anyMatch(path::startsWith);
+        return WHITELIST.contains(path);
     }
 
     private String extractToken(HttpServletRequest request) {
